@@ -40,6 +40,14 @@ object SafeActionGate {
         if (action == ActionType.RECALL_SQUAD) {
             return Decision.Block("Отзыв отряда запрещён")
         }
+        val requiredScreen = when (action) {
+            ActionType.COLLECT_FREE_REWARD -> "home"
+            ActionType.START_RESOURCE_MARCH, ActionType.START_ZOMBIE_HUNT -> "world_map"
+            ActionType.SPEND_RESOURCE, ActionType.RECALL_SQUAD -> null
+        }
+        if (requiredScreen == null || context.verifiedScreen?.screenId != requiredScreen) {
+            return Decision.Block("Это действие запрещено на текущем экране")
+        }
         if (action == ActionType.SPEND_RESOURCE || !context.isFreeAction ||
             context.usesPremiumCurrency
         ) {
