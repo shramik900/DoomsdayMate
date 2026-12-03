@@ -1,5 +1,5 @@
 name: dls_bot_android
-description: Companion dashboard for Doomsday: Last Survivors
+description: "Companion dashboard for Doomsday: Last Survivors"
 publish_to: "none"
 version: 1.0.0+1
 environment:
