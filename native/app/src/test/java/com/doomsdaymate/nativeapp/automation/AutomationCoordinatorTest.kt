@@ -65,4 +65,20 @@ class AutomationCoordinatorTest {
         assertEquals(AutomationCoordinator.State.PAUSED_UNKNOWN, result.state)
         assertEquals(false, result.mayPlanActions)
     }
+
+    @Test fun futureDatedProofCannotPlanActions() {
+        val proof = VerifiedScreen("com.example.doomsday", "home", 0.99f, 11_001L)
+        val result = AutomationCoordinator.update(input().copy(verifiedScreen = proof))
+        assertEquals(AutomationCoordinator.State.PAUSED_UNKNOWN, result.state)
+        assertEquals(false, result.mayPlanActions)
+    }
+
+    @Test fun nonFiniteConfidenceCannotPlanActions() {
+        for (confidence in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)) {
+            val proof = VerifiedScreen("com.example.doomsday", "home", confidence, 10_000L)
+            val result = AutomationCoordinator.update(input().copy(verifiedScreen = proof))
+            assertEquals(AutomationCoordinator.State.PAUSED_UNKNOWN, result.state)
+            assertEquals(false, result.mayPlanActions)
+        }
+    }
 }
