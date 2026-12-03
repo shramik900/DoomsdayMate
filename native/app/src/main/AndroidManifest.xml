@@ -21,6 +21,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver android:name=".reminders.EventReminderReceiver" android:enabled="true" android:exported="false" />
         <service
             android:name=".capture.ScreenCaptureService"
             android:exported="false"
