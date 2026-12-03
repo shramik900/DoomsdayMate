@@ -89,6 +89,12 @@ class MainActivity : ComponentActivity() {
         setContent {
             var expandedGroupId by remember { mutableStateOf(TaskCatalog.groups.first().id) }
             var noteDraft by remember { mutableStateOf("") }
+            val resetTasks = {
+                val editor = prefs.edit()
+                TaskCatalog.groups.flatMap { it.tasks }.forEach { editor.putBoolean("task_${it.id}", false) }
+                editor.apply()
+                completedTaskIds = emptySet()
+            }
 
             MaterialTheme {
                 Scaffold(
@@ -97,10 +103,7 @@ class MainActivity : ComponentActivity() {
                             title = { Text("DoomsdayMate") },
                             actions = {
                                 if (selectedTab == 1) {
-                                    TextButton(onClick = {
-                                        completedTaskIds = emptySet()
-                                        prefs.edit().clear().apply()
-                                    }) { Text("Сброс") }
+                                    TextButton(onClick = resetTasks) { Text("Сброс") }
                                 }
                             }
                         )
@@ -139,6 +142,7 @@ class MainActivity : ComponentActivity() {
                         when (selectedTab) {
                             0 -> DashboardScreen(
                                 completed = completedTaskIds.size,
+                                completedTaskIds = completedTaskIds,
                                 onOpenTasks = { selectedTab = 1 },
                                 onOpenGroup = { groupId ->
                                     expandedGroupId = groupId
@@ -161,8 +165,7 @@ class MainActivity : ComponentActivity() {
                                     prefs.edit().putBoolean("task_$taskId", checked).apply()
                                 },
                                 onReset = {
-                                    completedTaskIds = emptySet()
-                                    prefs.edit().clear().apply()
+                                    resetTasks()
                                 }
                             )
                             2 -> NotesScreen(
@@ -204,6 +207,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun DashboardScreen(
     completed: Int,
+    completedTaskIds: Set<String>,
     onOpenTasks: () -> Unit,
     onOpenGroup: (String) -> Unit,
     captureActive: Boolean,
@@ -249,7 +253,7 @@ private fun DashboardScreen(
             TextButton(onClick = onOpenTasks) { Text("Все задачи") }
         }
         TaskCatalog.groups.forEach { group ->
-            val done = group.tasks.count { it.id in emptySet<String>() }
+            val done = group.tasks.count { it.id in completedTaskIds }
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { onOpenGroup(group.id) }
             ) {
