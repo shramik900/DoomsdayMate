@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,17 +20,29 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Notes
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,11 +50,16 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.doomsdaymate.nativeapp.accessibility.GameAccessibilityService
 import com.doomsdaymate.nativeapp.capture.ScreenCaptureService
+import com.doomsdaymate.nativeapp.data.TaskCatalog
 import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
+import org.json.JSONArray
 
 class MainActivity : ComponentActivity() {
     private var captureActive by mutableStateOf(false)
     private var accessibilityActive by mutableStateOf(false)
+    private var selectedTab by mutableStateOf(0)
+    private var completedTaskIds by mutableStateOf(setOf<String>())
+    private var notes by mutableStateOf(listOf<String>())
 
     private val captureLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
@@ -56,6 +74,122 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val prefs = getSharedPreferences("doomsdaymate_local", MODE_PRIVATE)
+        completedTaskIds = TaskCatalog.groups.flatMap { it.tasks }
+            .filter { prefs.getBoolean("task_${it.id}", false) }
+            .map { it.id }.toSet()
+        notes = runCatching {
+            val json = JSONArray(prefs.getString("mate_notes", "[]"))
+            List(json.length()) { index -> json.getString(index) }
+        }.getOrDefault(emptyList())
+        ScreenAnalyzer.initializeOpenCv()
+
+        setContent {
+            var expandedGroupId by remember { mutableStateOf(TaskCatalog.groups.first().id) }
+            var noteDraft by remember { mutableStateOf("") }
+
+            MaterialTheme {
+                Scaffold(
+                    topBar = {
+                        TopAppBar(
+                            title = { Text("DoomsdayMate") },
+                            actions = {
+                                if (selectedTab == 1) {
+                                    TextButton(onClick = {
+                                        completedTaskIds = emptySet()
+                                        prefs.edit().clear().apply()
+                                    }) { Text("Сброс") }
+                                }
+                            }
+                        )
+                    },
+                    bottomBar = {
+                        NavigationBar {
+                            NavigationBarItem(
+                                selected = selectedTab == 0,
+                                onClick = { selectedTab = 0 },
+                                icon = { androidx.compose.material3.Icon(Icons.Default.Dashboard, contentDescription = null) },
+                                label = { Text("Обзор") }
+                            )
+                            NavigationBarItem(
+                                selected = selectedTab == 1,
+                                onClick = { selectedTab = 1 },
+                                icon = { androidx.compose.material3.Icon(Icons.Default.Checklist, contentDescription = null) },
+                                label = { Text("Задачи") }
+                            )
+                            NavigationBarItem(
+                                selected = selectedTab == 2,
+                                onClick = { selectedTab = 2 },
+                                icon = { androidx.compose.material3.Icon(Icons.Default.Notes, contentDescription = null) },
+                                label = { Text("Заметки") }
+                            )
+                            NavigationBarItem(
+                                selected = selectedTab == 3,
+                                onClick = { selectedTab = 3 },
+                                icon = { androidx.compose.material3.Icon(Icons.Default.Info, contentDescription = null) },
+                                label = { Text("О приложении") }
+                            )
+                        }
+                    },
+                    containerColor = Color(0xFFF5F7FC)
+                ) { padding ->
+                    Column(Modifier.fillMaxSize().padding(padding)) {
+                        when (selectedTab) {
+                            0 -> DashboardScreen(
+                                completed = completedTaskIds.size,
+                                onOpenTasks = { selectedTab = 1 },
+                                onOpenGroup = { groupId ->
+                                    expandedGroupId = groupId
+                                    selectedTab = 1
+                                },
+                                captureActive = captureActive,
+                                accessibilityActive = accessibilityActive,
+                                onCapture = {
+                                    val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                                    captureLauncher.launch(manager.createScreenCaptureIntent())
+                                },
+                                onAccessibility = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                            )
+                            1 -> ChecklistScreen(
+                                expandedGroupId = expandedGroupId,
+                                completedTaskIds = completedTaskIds,
+                                onExpand = { expandedGroupId = it },
+                                onToggle = { taskId, checked ->
+                                    completedTaskIds = if (checked) completedTaskIds + taskId else completedTaskIds - taskId
+                                    prefs.edit().putBoolean("task_$taskId", checked).apply()
+                                },
+                                onReset = {
+                                    completedTaskIds = emptySet()
+                                    prefs.edit().clear().apply()
+                                }
+                            )
+                            2 -> NotesScreen(
+                                draft = noteDraft,
+                                notes = notes,
+                                onDraftChange = { noteDraft = it },
+                                onAdd = {
+                                    val value = noteDraft.trim()
+                                    if (value.isNotEmpty()) {
+                                        notes = listOf(value) + notes
+                                        noteDraft = ""
+                                        prefs.edit().putString("mate_notes", JSONArray(notes).toString()).apply()
+                                    }
+                                },
+                                onRemove = { index ->
+                                    notes = notes.filterIndexed { i, _ -> i != index }
+                                    prefs.edit().putString("mate_notes", JSONArray(notes).toString()).apply()
+                                }
+                            )
+                            else -> AboutScreen()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         val enabled = Settings.Secure.getString(
@@ -65,65 +199,182 @@ class MainActivity : ComponentActivity() {
         val component = ComponentName(this, GameAccessibilityService::class.java).flattenToString()
         accessibilityActive = enabled.split(':').any { it.equals(component, ignoreCase = true) }
     }
+}
 
-    @OptIn(ExperimentalMaterial3Api::class)
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        ScreenAnalyzer.initializeOpenCv()
-        setContent {
-            MaterialTheme {
-                Scaffold(
-                    topBar = { TopAppBar(title = { Text("DoomsdayMate") }) },
-                    containerColor = Color(0xFFF5F7FC)
-                ) { padding ->
-                    Column(
-                        modifier = Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+@Composable
+private fun DashboardScreen(
+    completed: Int,
+    onOpenTasks: () -> Unit,
+    onOpenGroup: (String) -> Unit,
+    captureActive: Boolean,
+    accessibilityActive: Boolean,
+    onCapture: () -> Unit,
+    onAccessibility: () -> Unit
+) {
+    val total = TaskCatalog.totalTasks
+    val progress = if (total == 0) 0f else completed.toFloat() / total
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF18243A)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(22.dp)) {
+                Text("КОМАНДНЫЙ ЦЕНТР", color = Color(0xFF9FC5FF), style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(8.dp))
+                Text("Командир, всё под контролем", color = Color.White, style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(14.dp))
+                Text("$completed / $total задач выполнено", color = Color.White)
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Color(0xFF7FE1C3)
+                )
+            }
+        }
+        Text("Подключение к игре", style = MaterialTheme.typography.titleLarge)
+        StatusCard("Распознавание экрана", "OpenCV + ML Kit OCR", captureActive)
+        StatusCard("Управление касаниями", "Android Accessibility Service", accessibilityActive)
+        Button(onClick = onCapture, modifier = Modifier.fillMaxWidth()) {
+            Text("Разрешить захват экрана")
+        }
+        OutlinedButton(onClick = onAccessibility, modifier = Modifier.fillMaxWidth()) {
+            Text("Включить управление касаниями")
+        }
+        Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+            Text("Игровые направления", style = MaterialTheme.typography.titleLarge)
+            TextButton(onClick = onOpenTasks) { Text("Все задачи") }
+        }
+        TaskCatalog.groups.forEach { group ->
+            val done = group.tasks.count { it.id in emptySet<String>() }
+            Card(
+                modifier = Modifier.fillMaxWidth().clickable { onOpenGroup(group.id) }
+            ) {
+                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text(group.title, style = MaterialTheme.typography.titleMedium)
+                        Text("${group.tasks.size} пунктов", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text("›", style = MaterialTheme.typography.headlineMedium, color = Color(0xFF6545D8))
+                }
+            }
+        }
+        Text(
+            "Отметки и заметки сохраняются на телефоне. Для автоматических действий нужны отдельное разрешение и подтверждение.",
+            color = Color(0xFF596579),
+            style = MaterialTheme.typography.bodySmall
+        )
+    }
+}
+
+@Composable
+private fun ChecklistScreen(
+    expandedGroupId: String,
+    completedTaskIds: Set<String>,
+    onExpand: (String) -> Unit,
+    onToggle: (String, Boolean) -> Unit,
+    onReset: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Контроль игры", style = MaterialTheme.typography.headlineSmall)
+        Text("Все шесть направлений из предыдущей версии сохранены. Отметки хранятся локально.", color = Color.Gray)
+        TaskCatalog.groups.forEach { group ->
+            val expanded = expandedGroupId == group.id
+            val done = group.tasks.count { it.id in completedTaskIds }
+            Card(Modifier.fillMaxWidth()) {
+                Column {
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onExpand(if (expanded) "" else group.id) }.padding(16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF18243A)),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(Modifier.padding(22.dp)) {
-                                Text("КОМАНДНЫЙ ЦЕНТР", color = Color(0xFF9FC5FF), style = MaterialTheme.typography.labelLarge)
-                                Spacer(Modifier.height(8.dp))
-                                Text("Помощник командира", color = Color.White, style = MaterialTheme.typography.headlineMedium)
-                                Spacer(Modifier.height(6.dp))
-                                Text("Локальная автоматизация Doomsday: Last Survivors", color = Color(0xFFD7E1F2))
+                        Column(Modifier.weight(1f)) {
+                            Text(group.title, style = MaterialTheme.typography.titleMedium)
+                            Text("$done / ${group.tasks.size} выполнено", color = Color.Gray)
+                        }
+                        Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge)
+                    }
+                    if (expanded) {
+                        group.tasks.forEach { task ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Checkbox(
+                                    checked = task.id in completedTaskIds,
+                                    onCheckedChange = { onToggle(task.id, it) }
+                                )
+                                Column(Modifier.padding(top = 10.dp).weight(1f)) {
+                                    Text(task.title, style = MaterialTheme.typography.bodyLarge)
+                                    Text(task.detail, color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                                }
                             }
                         }
-                        Text("Подключение к игре", style = MaterialTheme.typography.titleLarge)
-                        StatusCard("Распознавание экрана", "OpenCV + ML Kit OCR", captureActive)
-                        StatusCard("Управление касаниями", "Android Accessibility Service", accessibilityActive)
-                        Button(
-                            onClick = {
-                                val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-                                captureLauncher.launch(manager.createScreenCaptureIntent())
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Разрешить захват экрана") }
-                        OutlinedButton(
-                            onClick = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text("Включить управление касаниями") }
-                        Text("Функции", style = MaterialTheme.typography.titleLarge)
-                        FeatureCard("Ежедневные награды", "Подготовка сценария сбора и проверка результата")
-                        FeatureCard("Альянс и помощь", "Задания помощи, подарки и технологии")
-                        FeatureCard("Отряды и ресурсы", "Проверка занятости отрядов перед отправкой")
-                        FeatureCard("События и экспедиции", "Распознавание экранов событий и карты")
-                        Text(
-                            "Автоматические действия будут выполняться только после явного разрешения. Не отправляем занятые отряды повторно.",
-                            color = Color(0xFF596579),
-                            style = MaterialTheme.typography.bodySmall
-                        )
                     }
+                }
+            }
+        }
+        OutlinedButton(onClick = onReset, modifier = Modifier.fillMaxWidth()) {
+            Text("Сбросить все отметки")
+        }
+    }
+}
+
+@Composable
+private fun NotesScreen(
+    draft: String,
+    notes: List<String>,
+    onDraftChange: (String) -> Unit,
+    onAdd: () -> Unit,
+    onRemove: (Int) -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Заметки командира", style = MaterialTheme.typography.headlineSmall)
+        Text("Координаты, время ралли, цели и договорённости альянса.", color = Color.Gray)
+        OutlinedTextField(
+            value = draft,
+            onValueChange = onDraftChange,
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 3,
+            label = { Text("Новая заметка") }
+        )
+        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth()) { Text("Добавить заметку") }
+        if (notes.isEmpty()) Text("Пока заметок нет. Добавь первую запись.", color = Color.Gray)
+        notes.forEachIndexed { index, note ->
+            Card(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(note, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { onRemove(index) }) { Text("Удалить") }
                 }
             }
         }
     }
 }
 
-@androidx.compose.runtime.Composable
+@Composable
+private fun AboutScreen() {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("DoomsdayMate", style = MaterialTheme.typography.headlineMedium)
+        Text("Нативный Android-помощник командира. Основные данные и отметки хранятся локально.")
+        StatusCard("Захват экрана", "MediaProjection с системным подтверждением", false)
+        StatusCard("Распознавание", "OpenCV + ML Kit OCR", false)
+        StatusCard("Касания", "AccessibilityService с разрешением Android", false)
+        Text("Автоматическое выполнение игровых сценариев пока не включено. Сначала необходимо проверить распознавание экранов и безопасные условия каждого действия.")
+    }
+}
+
+@Composable
 private fun StatusCard(title: String, subtitle: String, active: Boolean) {
     Card(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -132,16 +383,6 @@ private fun StatusCard(title: String, subtitle: String, active: Boolean) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = Color.Gray)
             }
             Text(if (active) "ВКЛ." else "НЕ ВКЛ.", color = if (active) Color(0xFF16834A) else Color(0xFF8A6470))
-        }
-    }
-}
-
-@androidx.compose.runtime.Composable
-private fun FeatureCard(title: String, description: String) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            Text(description, style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
         }
     }
 }
