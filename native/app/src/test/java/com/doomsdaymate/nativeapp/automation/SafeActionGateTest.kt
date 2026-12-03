@@ -1,6 +1,8 @@
 package com.doomsdaymate.nativeapp.automation
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SafeActionGateTest {
@@ -75,6 +77,39 @@ class SafeActionGateTest {
             SafeActionGate.Decision.Block("Экран игры не подтверждён или проверка устарела"),
             result
         )
+    }
+
+    @Test
+    fun blocksNanAndInfiniteVerificationConfidence() {
+        for (invalidConfidence in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)) {
+            val proof = safeContext().verifiedScreen!!.copy(confidence = invalidConfidence)
+            assertFalse(proof.isFreshFor("com.example.doomsday", 11_000L))
+            assertEquals(
+                SafeActionGate.Decision.Block("Экран игры не подтверждён или проверка устарела"),
+                SafeActionGate.evaluate(
+                    SafeActionGate.ActionType.COLLECT_FREE_REWARD,
+                    safeContext().copy(verifiedScreen = proof)
+                )
+            )
+        }
+    }
+
+    @Test
+    fun blocksNegativeVerificationLifetime() {
+        assertFalse(
+            safeContext().verifiedScreen!!.isFreshFor(
+                "com.example.doomsday", 11_000L, maxAgeMs = -1L
+            )
+        )
+    }
+
+    @Test
+    fun acceptsConfidenceAtExactMinimumAndMaximum() {
+        val proof = safeContext().verifiedScreen!!
+        assertTrue(proof.copy(confidence = VerifiedScreen.MIN_CONFIDENCE)
+            .isFreshFor("com.example.doomsday", 11_000L))
+        assertTrue(proof.copy(confidence = 1f)
+            .isFreshFor("com.example.doomsday", 11_000L))
     }
 
     @Test
