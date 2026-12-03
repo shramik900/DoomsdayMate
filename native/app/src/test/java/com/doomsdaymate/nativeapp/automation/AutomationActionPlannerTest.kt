@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AutomationActionPlannerTest {
-    private val proof = VerifiedScreen("game.pkg", "reward_screen", 0.98f, 9_000L)
+    private val proof = VerifiedScreen("game.pkg", "home", 0.98f, 9_000L)
 
     @Test fun blocksEveryRequestWhenScreenIsNotVerified() {
         val plan = AutomationActionPlanner.plan(
@@ -24,6 +24,15 @@ class AutomationActionPlannerTest {
         )
         assertTrue(plan.single().allowed)
         assertTrue(plan.single().reason.contains("отдельное подтверждение"))
+    }
+
+    @Test fun blocksPlanWhenVerifiedScreenDoesNotMatchAction() {
+        val plan = AutomationActionPlanner.plan(
+            listOf(AutomationActionPlanner.Request("gift", SafeActionGate.ActionType.COLLECT_FREE_REWARD, true)),
+            true, proof.copy(screenId = "world_map"), "game.pkg", 10_000L
+        )
+        assertFalse(plan.single().allowed)
+        assertEquals("Это действие запрещено на текущем экране", plan.single().reason)
     }
 
     @Test fun blocksPremiumSpendAndBusySquadIndependently() {
