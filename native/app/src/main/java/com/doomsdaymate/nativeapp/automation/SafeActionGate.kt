@@ -1,8 +1,9 @@
 package com.doomsdaymate.nativeapp.automation
 
 /**
- * Final fail-closed policy for any future game interaction.
- * This policy does not perform gestures; callers must obtain fresh screen verification first.
+ * Final fail-closed policy for game interaction.
+ * A screen OCR candidate is not proof: every action requires a fresh,
+ * high-confidence screen verification bound to the current foreground package.
  */
 object SafeActionGate {
     enum class ActionType {
@@ -18,7 +19,10 @@ object SafeActionGate {
         val homeScreenVerified: Boolean,
         val isFreeAction: Boolean,
         val usesPremiumCurrency: Boolean = false,
-        val squadIsBusy: Boolean = false
+        val squadIsBusy: Boolean = false,
+        val verifiedScreen: VerifiedScreen? = null,
+        val foregroundPackage: String? = null,
+        val nowElapsedMs: Long = 0L
     )
 
     sealed class Decision {
@@ -28,7 +32,11 @@ object SafeActionGate {
 
     fun evaluate(action: ActionType, context: Context): Decision {
         if (!context.gameIsForeground) return Decision.Block("Игра не на переднем плане")
-        if (!context.homeScreenVerified) return Decision.Block("Экран игры не подтверждён")
+        if (!context.homeScreenVerified ||
+            context.verifiedScreen?.isFreshFor(context.foregroundPackage, context.nowElapsedMs) != true
+        ) {
+            return Decision.Block("Экран игры не подтверждён или проверка устарела")
+        }
         if (action == ActionType.RECALL_SQUAD) {
             return Decision.Block("Отзыв отряда запрещён")
         }
