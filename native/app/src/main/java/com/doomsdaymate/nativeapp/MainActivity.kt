@@ -395,7 +395,12 @@ private fun DashboardScreen(
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Активное приложение", style = MaterialTheme.typography.titleMedium)
-                Text(foregroundPackage, color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                val activeLabel = installedGames.firstOrNull { it.packageName == foregroundPackage }?.label
+                Text(
+                    if (activeLabel != null) activeLabel + " (" + foregroundPackage + ")" else foregroundPackage,
+                    color = Color.Gray,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
         StatusCard("Управление касаниями", "Android Accessibility Service", accessibilityActive)
