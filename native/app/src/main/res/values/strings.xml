@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">DoomsdayMate</string>
+    <string name="accessibility_description">Сервис выполняет только действия, которые пользователь разрешил в приложении.</string>
+</resources>
