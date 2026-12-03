@@ -54,6 +54,7 @@ import com.doomsdaymate.nativeapp.data.TaskCatalog
 import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
 import org.json.JSONArray
 
+@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     private var captureActive by mutableStateOf(false)
     private var accessibilityActive by mutableStateOf(false)
