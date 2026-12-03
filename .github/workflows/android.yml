@@ -7,7 +7,8 @@ on:
       - 'lib/**'
       - 'test/**'
       - 'pubspec.yaml'
-      - 'tool/**'\n      - '.github/workflows/android.yml'
+      - 'tool/**'
+      - '.github/workflows/android.yml'
 permissions:
   contents: read
 jobs:
@@ -19,7 +20,8 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: bash tool/configure_android.sh\n      - run: flutter pub get
+      - run: bash tool/configure_android.sh
+      - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
       - run: flutter build apk --release
