@@ -20,6 +20,7 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
+import com.doomsdaymate.nativeapp.vision.GameScreenClassifier
 import java.util.concurrent.atomic.AtomicBoolean
 
 class ScreenCaptureService : Service() {
@@ -30,6 +31,9 @@ class ScreenCaptureService : Service() {
     private var handler: Handler? = null
     private val analyzing = AtomicBoolean(false)
     private var lastPublishedText: String? = null
+    private var candidateState = GameScreenClassifier.State.UNKNOWN
+    private var candidateStateCount = 0
+    private var publishedState = GameScreenClassifier.State.UNKNOWN
 
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
@@ -98,6 +102,22 @@ class ScreenCaptureService : Service() {
                             val normalized = recognized.trim()
                             if (normalized.isNotEmpty() && normalized != lastPublishedText) {
                                 lastPublishedText = normalized
+                                val detected = GameScreenClassifier.classify(normalized)
+                                if (detected == candidateState) {
+                                    candidateStateCount += 1
+                                } else {
+                                    candidateState = detected
+                                    candidateStateCount = 1
+                                }
+                                // Require repeated agreement before publishing a screen state.
+                                if (candidateStateCount >= 2 && detected != publishedState) {
+                                    publishedState = detected
+                                    sendBroadcast(
+                                        Intent(ACTION_OCR_RESULT)
+                                            .setPackage(packageName)
+                                            .putExtra(EXTRA_SCREEN_STATE, detected.name)
+                                    )
+                                }
                                 sendBroadcast(
                                     Intent(ACTION_OCR_RESULT)
                                         .setPackage(packageName)
@@ -160,5 +180,6 @@ class ScreenCaptureService : Service() {
         const val EXTRA_RESULT_DATA = "projection_result_data"
         const val ACTION_OCR_RESULT = "com.doomsdaymate.nativeapp.OCR_RESULT"
         const val EXTRA_OCR_TEXT = "recognized_text"
+        const val EXTRA_SCREEN_STATE = "screen_state"
     }
 }
