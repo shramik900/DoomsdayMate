@@ -96,7 +96,7 @@ class _HomePageState extends State<HomePage> {
       GameTask('Arms Race', 'Проверить тему раунда, очки и сундуки', Icons.military_tech),
       GameTask('Титаны', 'Проверить попытки и награды за урон', Icons.bolt),
       GameTask('Wasteland Exploration', 'Проверить звёзды, руины и цели', Icons.map),
-      GameTask('Island Raid', 'Проверить регистрацию и команду', Icons.island),
+      GameTask('Island Raid', 'Проверить регистрацию и команду', Icons.sailing),
       GameTask('Archipelago Raid', 'Проверить этапы и лечение войск', Icons.waves),
       GameTask('District Showdown', 'Проверить расписание соревнования', Icons.emoji_events),
       GameTask('Rustwaste Conquest', 'Проверить регистрацию и задачи', Icons.terrain),
