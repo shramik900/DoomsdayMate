@@ -36,17 +36,17 @@ object AutomationCatalog {
 
     // Individual event entries; intervals mean how often to check availability, not event duration.
     val events = listOf(
-        AutomationModule("event_arms_race", "Arms Race", "Проверять текущий этап и доступные награды", 300),
+        AutomationModule("event_arms_race", "Гонка вооружений", "Проверять текущий этап и доступные награды", 300),
         AutomationModule("event_titans", "Титаны", "Проверять попытки, бой и награды", 300),
-        AutomationModule("event_wasteland_exploration", "Wasteland Exploration", "Проверять задания исследования пустоши", 300),
-        AutomationModule("event_island_raid", "Island Raid", "Проверять регистрацию, этапы и награды", 300),
-        AutomationModule("event_archipelago_raid", "Archipelago Raid", "Проверять этапы рейда и состояние отрядов", 300),
-        AutomationModule("event_district_showdown", "District Showdown", "Проверять расписание и задания соревнования", 300),
-        AutomationModule("event_rustwaste_conquest", "Rustwaste Conquest", "Проверять доступность и текущие цели", 300),
-        AutomationModule("event_extreme_showdown", "Extreme Showdown", "Проверять доступность и награды", 300),
-        AutomationModule("event_zvirus_adventure", "Z-Virus Adventure", "Проверять этапы приключения и награды", 300),
+        AutomationModule("event_wasteland_exploration", "Исследование пустоши", "Проверять задания исследования пустоши", 300),
+        AutomationModule("event_island_raid", "Рейд на остров", "Проверять регистрацию, этапы и награды", 300),
+        AutomationModule("event_archipelago_raid", "Рейд на архипелаг", "Проверять этапы рейда и состояние отрядов", 300),
+        AutomationModule("event_district_showdown", "Районное противостояние", "Проверять расписание и задания соревнования", 300),
+        AutomationModule("event_rustwaste_conquest", "Завоевание ржавых пустошей", "Проверять доступность и текущие цели", 300),
+        AutomationModule("event_extreme_showdown", "Экстремальное противостояние", "Проверять доступность и награды", 300),
+        AutomationModule("event_zvirus_adventure", "Приключение «Z-вирус»", "Проверять этапы приключения и награды", 300),
         AutomationModule("event_biochemical_beasts", "Биохимические звери", "Проверять попытки и доступные награды", 300),
-        AutomationModule("event_harbor_salvage", "Harbor Salvage", "Проверять ящики и доступные припасы", 300),
+        AutomationModule("event_harbor_salvage", "Спасение грузов в гавани", "Проверять ящики и доступные припасы", 300),
         AutomationModule("event_seasonal", "Сезонные события", "Проверять активные временные события", 300)
     )
 
