@@ -22,17 +22,17 @@ object GameScreenClassifier {
         "подключение"
     )
 
-    // Match word stems, not arbitrary substrings (e.g. "карта" inside an unrelated word).
-    // Each expression represents one independent menu label and can count only once.
+    // Match independent Russian menu-label stems, including their inflected forms.
+    // A label is counted once even if OCR repeats it several times.
     private val homeSignalPatterns = listOf(
-        Regex("""\bальянс\w*\b"""),
-        Regex("""\bгеро\w*\b"""),
-        Regex("""\bкарт\w*\b"""),
-        Regex("""\bубежищ\w*\b"""),
-        Regex("""\bстро\w*\b"""),
-        Regex("""\bотряд\w*\b"""),
-        Regex("""\bпочт\w*\b"""),
-        Regex("""\bзадан\w*\b""")
+        Regex("""(?<![\p{L}\p{N}])альянс[\p{L}\p{N}]*"""),
+        Regex("""(?<![\p{L}\p{N}])геро[\p{L}\p{N}]*"""),
+        Regex("""(?<![\p{L}\p{N}])карт[\p{L}\p{N}]*"""),
+        Regex("""(?<![\p{L}\p{N}])убежищ[\p{L}\p{N}]*"""),
+        Regex("""(?<![\p{L}\p{N}])стро[\p{L}\p{N}]*"""),
+        Regex("""(?<![\p{L}\p{N}])отряд[\p{L}\p{N}]*"""),
+        Regex("""(?<![\p{L}\p{N}])почт[\p{L}\p{N}]*"""),
+        Regex("""(?<![\p{L}\p{N}])задан[\p{L}\p{N}]*""")
     )
 
     fun classify(rawText: String): State {
