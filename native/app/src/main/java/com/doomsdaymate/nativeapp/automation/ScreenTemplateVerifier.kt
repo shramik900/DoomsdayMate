@@ -1,60 +1,49 @@
 package com.doomsdaymate.nativeapp.automation
 
 /**
- * A screen can be verified only by multiple independent visual anchors from
- * one known profile. OCR text and caller-provided screen names are not evidence.
+ * Issues short-lived screen proof only from the app's fixed, reviewed anchor
+ * catalog. OCR text and caller-supplied screen profiles are never accepted.
  *
- * This is deliberately separate from bitmap matching: callers must populate
- * evidence only from real template matches against the current captured frame.
+ * Evidence must be created by the visual template matcher after matching
+ * actual packaged template bitmaps against the current captured frame.
  */
-object ScreenTemplateVerifier {
-    data class Profile(
+internal object ScreenTemplateVerifier {
+    private data class Profile(
         val screenId: String,
         val requiredAnchorIds: Set<String>,
-        val minimumConfidence: Float = VerifiedScreen.MIN_CONFIDENCE,
         val minimumMatchedAnchors: Int = 2
     )
 
-    data class Evidence(
+    internal data class Evidence(
         val screenId: String,
         val anchorId: String,
         val confidence: Float
     )
 
-    val profiles: List<Profile> = listOf(
-        Profile("home", setOf("home_top_bar", "home_bottom_navigation", "home_base_panel"), minimumMatchedAnchors = 2),
-        Profile("alliance", setOf("alliance_header", "alliance_member_panel"), minimumMatchedAnchors = 2),
-        Profile("world_map", setOf("map_header", "map_coordinates_panel"), minimumMatchedAnchors = 2),
-        Profile("shelter", setOf("shelter_header", "shelter_building_panel"), minimumMatchedAnchors = 2)
+    private val profiles = listOf(
+        Profile("home", setOf("home_top_bar", "home_bottom_navigation", "home_base_panel")),
+        Profile("alliance", setOf("alliance_header", "alliance_member_panel")),
+        Profile("world_map", setOf("map_header", "map_coordinates_panel")),
+        Profile("shelter", setOf("shelter_header", "shelter_building_panel"))
     )
 
     /**
-     * Returns short-lived proof only when at least two distinct anchors from
-     * one profile match at the profile's high confidence threshold.
+     * Returns proof only when at least two distinct, pre-registered anchors
+     * from one screen profile match at the fixed high-confidence threshold.
      */
-    fun verify(
+    internal fun verify(
         packageName: String?,
         evidence: List<Evidence>,
-        capturedAtElapsedMs: Long,
-        knownProfiles: List<Profile> = profiles
+        capturedAtElapsedMs: Long
     ): VerifiedScreen? {
         val gamePackage = packageName?.takeIf { it.isNotBlank() } ?: return null
-        if (capturedAtElapsedMs <= 0L) return null
-        if (evidence.isEmpty()) return null
+        if (capturedAtElapsedMs <= 0L || evidence.isEmpty()) return null
 
-        val validProfiles = knownProfiles.filter { profile ->
-            profile.screenId.isNotBlank() &&
-                profile.requiredAnchorIds.size >= 2 &&
-                profile.minimumMatchedAnchors in 2..profile.requiredAnchorIds.size &&
-                profile.minimumConfidence >= VerifiedScreen.MIN_CONFIDENCE &&
-                profile.minimumConfidence <= 1f
-        }
-
-        val matches = validProfiles.mapNotNull { profile ->
+        val matches = profiles.mapNotNull { profile ->
             val bestByAnchor = evidence.asSequence()
                 .filter { it.screenId == profile.screenId }
                 .filter { it.anchorId in profile.requiredAnchorIds }
-                .filter { it.confidence.isFinite() && it.confidence in profile.minimumConfidence..1f }
+                .filter { it.confidence.isFinite() && it.confidence in VerifiedScreen.MIN_CONFIDENCE..1f }
                 .groupBy { it.anchorId }
                 .mapValues { (_, values) -> values.maxOf { it.confidence } }
 
