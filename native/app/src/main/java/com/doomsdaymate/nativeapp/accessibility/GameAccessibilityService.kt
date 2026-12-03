@@ -5,6 +5,7 @@ import android.accessibilityservice.GestureDescription
 import android.content.Intent
 import android.graphics.Path
 import android.view.accessibility.AccessibilityEvent
+import com.doomsdaymate.nativeapp.automation.SafeActionGate
 
 class GameAccessibilityService : AccessibilityService() {
     private var lastForegroundPackage: String? = null
@@ -30,7 +31,26 @@ class GameAccessibilityService : AccessibilityService() {
         super.onDestroy()
     }
 
-    fun tap(x: Float, y: Float, onComplete: ((Boolean) -> Unit)? = null) {
+    /**
+     * The only public gesture entry point. Every future game tap must pass the
+     * fail-closed policy with fresh caller-provided foreground/screen/action checks.
+     * A blocked action reports false and never dispatches a gesture.
+     */
+    fun performSafeTap(
+        x: Float,
+        y: Float,
+        action: SafeActionGate.ActionType,
+        context: SafeActionGate.Context,
+        onComplete: ((Boolean) -> Unit)? = null
+    ) {
+        if (SafeActionGate.evaluate(action, context) != SafeActionGate.Decision.Allow) {
+            onComplete?.invoke(false)
+            return
+        }
+        dispatchTap(x, y, onComplete)
+    }
+
+    private fun dispatchTap(x: Float, y: Float, onComplete: ((Boolean) -> Unit)? = null) {
         val path = Path().apply { moveTo(x, y) }
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, 80))
