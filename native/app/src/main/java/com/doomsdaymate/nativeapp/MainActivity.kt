@@ -43,6 +43,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -56,6 +57,7 @@ import androidx.core.content.ContextCompat
 import com.doomsdaymate.nativeapp.accessibility.GameAccessibilityService
 import com.doomsdaymate.nativeapp.capture.ScreenCaptureService
 import com.doomsdaymate.nativeapp.data.TaskCatalog
+import com.doomsdaymate.nativeapp.data.AutomationCatalog
 import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
 import org.json.JSONArray
 
@@ -75,6 +77,8 @@ class MainActivity : ComponentActivity() {
     private var installedGames by mutableStateOf(listOf<GameApp>())
     private var showGamePicker by mutableStateOf(false)
     private var launchMessage by mutableStateOf("Игра ещё не запущена")
+    private var moduleEnabled by mutableStateOf(mapOf<String, Boolean>())
+    private var moduleIntervals by mutableStateOf(mapOf<String, String>())
 
     private val ocrReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -116,6 +120,8 @@ class MainActivity : ComponentActivity() {
         }.getOrDefault(emptyList())
         ScreenAnalyzer.initializeOpenCv()
         installedGames = findDoomsdayApps()
+        moduleEnabled = AutomationCatalog.modules.associate { module -> module.id to prefs.getBoolean("module_enabled_${module.id}", false) }
+        moduleIntervals = AutomationCatalog.modules.associate { module -> module.id to prefs.getInt("module_interval_${module.id}", module.defaultIntervalSeconds).toString() }
 
         setContent {
             var expandedGroupId by remember { mutableStateOf(TaskCatalog.groups.first().id) }
@@ -162,6 +168,12 @@ class MainActivity : ComponentActivity() {
                             NavigationBarItem(
                                 selected = selectedTab == 3,
                                 onClick = { selectedTab = 3 },
+                                icon = { androidx.compose.material3.Icon(Icons.Default.Checklist, contentDescription = null) },
+                                label = { Text("Модули") }
+                            )
+                            NavigationBarItem(
+                                selected = selectedTab == 4,
+                                onClick = { selectedTab = 4 },
                                 icon = { androidx.compose.material3.Icon(Icons.Default.Info, contentDescription = null) },
                                 label = { Text("О приложении") }
                             )
@@ -223,6 +235,20 @@ class MainActivity : ComponentActivity() {
                                 onRemove = { index ->
                                     notes = notes.filterIndexed { i, _ -> i != index }
                                     prefs.edit().putString("mate_notes", JSONArray(notes).toString()).apply()
+                                }
+                            )
+                            3 -> AutomationSettingsScreen(
+                                enabled = moduleEnabled,
+                                intervals = moduleIntervals,
+                                onEnabledChange = { id, value ->
+                                    moduleEnabled = moduleEnabled + (id to value)
+                                    prefs.edit().putBoolean("module_enabled_$id", value).apply()
+                                },
+                                onIntervalChange = { id, value ->
+                                    moduleIntervals = moduleIntervals + (id to value)
+                                    value.toIntOrNull()?.takeIf { it in 1..86400 }?.let { seconds ->
+                                        prefs.edit().putInt("module_interval_$id", seconds).apply()
+                                    }
                                 }
                             )
                             else -> AboutScreen()
@@ -519,6 +545,56 @@ private fun NotesScreen(
                 Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(note, modifier = Modifier.weight(1f))
                     TextButton(onClick = { onRemove(index) }) { Text("Удалить") }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AutomationSettingsScreen(
+    enabled: Map<String, Boolean>,
+    intervals: Map<String, String>,
+    onEnabledChange: (String, Boolean) -> Unit,
+    onIntervalChange: (String, String) -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Модули автоматизации", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Настройки перенесены по образцу DLSBotAndroid. Интервалы указаны в секундах. Переключатели пока сохраняют предпочтения, но не запускают игровые действия.",
+            color = Color.Gray,
+            style = MaterialTheme.typography.bodySmall
+        )
+        AutomationCatalog.modules.forEach { module ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(module.title, style = MaterialTheme.typography.titleMedium)
+                            Text(module.description, color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(
+                            checked = enabled[module.id] ?: false,
+                            onCheckedChange = { onEnabledChange(module.id, it) }
+                        )
+                    }
+                    OutlinedTextField(
+                        value = intervals[module.id] ?: module.defaultIntervalSeconds.toString(),
+                        onValueChange = { input ->
+                            if (input.length <= 5 && input.all(Char::isDigit)) onIntervalChange(module.id, input)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Интервал, секунд") },
+                        supportingText = { Text("Допустимо от 1 до 86400 секунд") },
+                        singleLine = true
+                    )
                 }
             }
         }
