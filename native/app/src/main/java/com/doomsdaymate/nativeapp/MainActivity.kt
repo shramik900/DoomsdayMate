@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
     private var completedTaskIds by mutableStateOf(setOf<String>())
     private var notes by mutableStateOf(listOf<String>())
     private var recognizedText by mutableStateOf("")
+    private var screenState by mutableStateOf("UNKNOWN")
     private var ocrReceiverRegistered = false
     private var installedGames by mutableStateOf(listOf<GameApp>())
     private var showGamePicker by mutableStateOf(false)
@@ -77,7 +78,8 @@ class MainActivity : ComponentActivity() {
     private val ocrReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == ScreenCaptureService.ACTION_OCR_RESULT) {
-                recognizedText = intent.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT).orEmpty()
+                intent.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT)?.let { recognizedText = it }
+                intent.getStringExtra(ScreenCaptureService.EXTRA_SCREEN_STATE)?.let { screenState = it }
             }
         }
     }
@@ -173,6 +175,7 @@ class MainActivity : ComponentActivity() {
                                 captureActive = captureActive,
                                 accessibilityActive = accessibilityActive,
                                 recognizedText = recognizedText,
+                                screenState = screenState,
                                 installedGames = installedGames,
                                 showGamePicker = showGamePicker,
                                 launchMessage = launchMessage,
@@ -288,6 +291,7 @@ private fun DashboardScreen(
     captureActive: Boolean,
     accessibilityActive: Boolean,
     recognizedText: String,
+    screenState: String,
     installedGames: List<GameApp>,
     showGamePicker: Boolean,
     launchMessage: String,
@@ -355,6 +359,17 @@ private fun DashboardScreen(
             )
         }
         StatusCard("Распознавание экрана", "OpenCV + ML Kit OCR", captureActive)
+        val screenStateLabel = when (screenState) {
+            "LOADING" -> "Идёт загрузка игры — действия заблокированы"
+            "HOME_CANDIDATE" -> "Похоже на главный экран — требуется визуальная проверка"
+            else -> "Экран пока не определён"
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Состояние игры", style = MaterialTheme.typography.titleMedium)
+                Text(screenStateLabel, color = if (screenState == "LOADING") Color(0xFFB26A00) else Color.Gray)
+            }
+        }
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Что распознано на экране", style = MaterialTheme.typography.titleMedium)
