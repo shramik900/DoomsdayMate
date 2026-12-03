@@ -1,0 +1,30 @@
+package com.doomsdaymate.nativeapp.automation
+
+/**
+ * A short-lived proof that a specific game screen was visually verified.
+ * OCR hints alone must never create this value. It is issued only by a future
+ * screen-template verifier after a confident match.
+ */
+data class VerifiedScreen(
+    val packageName: String,
+    val screenId: String,
+    val confidence: Float,
+    val capturedAtElapsedMs: Long
+) {
+    fun isFreshFor(
+        foregroundPackage: String?,
+        nowElapsedMs: Long,
+        maxAgeMs: Long = DEFAULT_MAX_AGE_MS
+    ): Boolean {
+        if (packageName.isBlank() || screenId.isBlank()) return false
+        if (confidence < MIN_CONFIDENCE || confidence > 1f) return false
+        if (capturedAtElapsedMs <= 0L || nowElapsedMs < capturedAtElapsedMs) return false
+        if (nowElapsedMs - capturedAtElapsedMs > maxAgeMs) return false
+        return packageName == foregroundPackage
+    }
+
+    companion object {
+        const val MIN_CONFIDENCE = 0.95f
+        const val DEFAULT_MAX_AGE_MS = 2_500L
+    }
+}
