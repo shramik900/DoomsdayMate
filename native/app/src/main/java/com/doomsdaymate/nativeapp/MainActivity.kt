@@ -81,6 +81,7 @@ class MainActivity : ComponentActivity() {
     private var launchMessage by mutableStateOf("Игра ещё не запущена")
     private var moduleEnabled by mutableStateOf(mapOf<String, Boolean>())
     private var moduleIntervals by mutableStateOf(mapOf<String, String>())
+    private var squadSelections by mutableStateOf(mapOf("region_resources" to 0, "zombie_hunt" to 0))
 
     private val ocrReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -124,6 +125,7 @@ class MainActivity : ComponentActivity() {
         installedGames = findDoomsdayApps()
         moduleEnabled = AutomationCatalog.allModules.associate { module -> module.id to prefs.getBoolean("module_enabled_${module.id}", false) }
         moduleIntervals = AutomationCatalog.allModules.associate { module -> module.id to prefs.getInt("module_interval_${module.id}", module.defaultIntervalSeconds).toString() }
+        squadSelections = listOf("region_resources", "zombie_hunt").associateWith { id -> prefs.getInt("squad_$id", 0).coerceIn(0, 5) }
 
         setContent {
             var expandedGroupId by remember { mutableStateOf(TaskCatalog.groups.first().id) }
@@ -242,6 +244,11 @@ class MainActivity : ComponentActivity() {
                             3 -> AutomationSettingsScreen(
                                 enabled = moduleEnabled,
                                 intervals = moduleIntervals,
+                                squadSelections = squadSelections,
+                                onSquadChange = { id, squad ->
+                                    squadSelections = squadSelections + (id to squad)
+                                    prefs.edit().putInt("squad_$id", squad).apply()
+                                },
                                 onEnabledChange = { id, value ->
                                     moduleEnabled = moduleEnabled + (id to value)
                                     prefs.edit().putBoolean("module_enabled_$id", value).apply()
@@ -558,6 +565,8 @@ private fun NotesScreen(
 private fun AutomationSettingsScreen(
     enabled: Map<String, Boolean>,
     intervals: Map<String, String>,
+    squadSelections: Map<String, Int>,
+    onSquadChange: (String, Int) -> Unit,
     onEnabledChange: (String, Boolean) -> Unit,
     onIntervalChange: (String, String) -> Unit
 ) {
@@ -608,6 +617,19 @@ private fun AutomationSettingsScreen(
                         supportingText = { Text("Допустимо от 1 до 86400 секунд") },
                         singleLine = true
                     )
+                    if (module.id == "region_resources" || module.id == "zombie_hunt") {
+                        Text("Отряд для отправки", style = MaterialTheme.typography.labelLarge)
+                        Text("0 — автоматический выбор игры. При ручном выборе занятому отряду не мешаем.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            (0..5).forEach { squad ->
+                                if (squadSelections[module.id] == squad) {
+                                    Button(onClick = { onSquadChange(module.id, squad) }) { Text(squad.toString()) }
+                                } else {
+                                    OutlinedButton(onClick = { onSquadChange(module.id, squad) }) { Text(squad.toString()) }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
