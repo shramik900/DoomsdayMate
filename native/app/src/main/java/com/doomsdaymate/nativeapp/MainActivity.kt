@@ -1,6 +1,7 @@
 package com.doomsdaymate.nativeapp
 
 import android.app.Activity
+import android.content.ComponentName
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
@@ -18,26 +19,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CenterFocusStrong
-import androidx.compose.material.icons.filled.Gamepad
-import androidx.compose.material.icons.filled.Security
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -46,6 +40,9 @@ import com.doomsdaymate.nativeapp.capture.ScreenCaptureService
 import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
 
 class MainActivity : ComponentActivity() {
+    private var captureActive by mutableStateOf(false)
+    private var accessibilityActive by mutableStateOf(false)
+
     private val captureLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
             val service = Intent(this, ScreenCaptureService::class.java).apply {
@@ -53,7 +50,20 @@ class MainActivity : ComponentActivity() {
                 putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, result.data)
             }
             ContextCompat.startForegroundService(this, service)
+            captureActive = true
+        } else {
+            captureActive = false
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val enabled = Settings.Secure.getString(
+            contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ).orEmpty()
+        val component = ComponentName(this, GameAccessibilityService::class.java).flattenToString()
+        accessibilityActive = enabled.split(':').any { it.equals(component, ignoreCase = true) }
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -61,8 +71,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         ScreenAnalyzer.initializeOpenCv()
         setContent {
-            var captureActive by remember { mutableStateOf(false) }
-            var accessibilityActive by remember { mutableStateOf(GameAccessibilityService.instance != null) }
             MaterialTheme {
                 Scaffold(
                     topBar = { TopAppBar(title = { Text("DoomsdayMate") }) },
@@ -91,7 +99,6 @@ class MainActivity : ComponentActivity() {
                             onClick = {
                                 val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
                                 captureLauncher.launch(manager.createScreenCaptureIntent())
-                                captureActive = true
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Разрешить захват экрана") }
