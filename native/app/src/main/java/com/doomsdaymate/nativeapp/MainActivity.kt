@@ -52,6 +52,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.doomsdaymate.nativeapp.accessibility.GameAccessibilityService
@@ -59,6 +60,7 @@ import com.doomsdaymate.nativeapp.capture.ScreenCaptureService
 import com.doomsdaymate.nativeapp.data.TaskCatalog
 import com.doomsdaymate.nativeapp.data.AutomationCatalog
 import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
+import com.doomsdaymate.nativeapp.reminders.EventReminderScheduler
 import org.json.JSONArray
 
 private data class GameApp(val label: String, val packageName: String)
@@ -559,6 +561,16 @@ private fun AutomationSettingsScreen(
     onEnabledChange: (String, Boolean) -> Unit,
     onIntervalChange: (String, String) -> Unit
 ) {
+    val context = LocalContext.current
+    val reminderPrefs = remember { context.getSharedPreferences("doomsdaymate_local", Context.MODE_PRIVATE) }
+    var reminderTimes by remember {
+        mutableStateOf(
+            AutomationCatalog.events.mapNotNull { event ->
+                val time = reminderPrefs.getLong("event_reminder_at_${event.id}", 0L)
+                if (time > System.currentTimeMillis()) event.id to time else null
+            }.toMap()
+        )
+    }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -628,6 +640,41 @@ private fun AutomationSettingsScreen(
                         supportingText = { Text("Допустимо от 1 до 86400 секунд") },
                         singleLine = true
                     )
+                    val reminderAt = reminderTimes[module.id]
+                    if (reminderAt != null) {
+                        Text(
+                            "Запланировано: " + EventReminderScheduler.formattedTime(reminderAt),
+                            color = Color(0xFF16834A),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    } else {
+                        Text("Напоминание не запланировано", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = {
+                                val time = EventReminderScheduler.schedule(context, module.id, module.title, 30)
+                                reminderTimes = reminderTimes + (module.id to time)
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Через 30 мин") }
+                        OutlinedButton(
+                            onClick = {
+                                val time = EventReminderScheduler.schedule(context, module.id, module.title, 60)
+                                reminderTimes = reminderTimes + (module.id to time)
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Через 1 час") }
+                    }
+                    TextButton(
+                        onClick = {
+                            EventReminderScheduler.cancel(context, module.id)
+                            reminderTimes = reminderTimes - module.id
+                        }
+                    ) { Text("Отменить напоминание") }
                 }
             }
         }
