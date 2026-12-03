@@ -100,8 +100,7 @@ class ScreenCaptureService : Service() {
                         frame,
                         onText = { recognized ->
                             val normalized = recognized.trim()
-                            if (normalized.isNotEmpty() && normalized != lastPublishedText) {
-                                lastPublishedText = normalized
+                            if (normalized.isNotEmpty()) {
                                 val detected = GameScreenClassifier.classify(normalized)
                                 if (detected == candidateState) {
                                     candidateStateCount += 1
@@ -109,7 +108,6 @@ class ScreenCaptureService : Service() {
                                     candidateState = detected
                                     candidateStateCount = 1
                                 }
-                                // Require repeated agreement before publishing a screen state.
                                 if (candidateStateCount >= 2 && detected != publishedState) {
                                     publishedState = detected
                                     sendBroadcast(
@@ -118,11 +116,14 @@ class ScreenCaptureService : Service() {
                                             .putExtra(EXTRA_SCREEN_STATE, detected.name)
                                     )
                                 }
-                                sendBroadcast(
-                                    Intent(ACTION_OCR_RESULT)
-                                        .setPackage(packageName)
-                                        .putExtra(EXTRA_OCR_TEXT, normalized)
-                                )
+                                if (normalized != lastPublishedText) {
+                                    lastPublishedText = normalized
+                                    sendBroadcast(
+                                        Intent(ACTION_OCR_RESULT)
+                                            .setPackage(packageName)
+                                            .putExtra(EXTRA_OCR_TEXT, normalized)
+                                    )
+                                }
                             }
                         },
                         onFinished = { analyzing.set(false) }
