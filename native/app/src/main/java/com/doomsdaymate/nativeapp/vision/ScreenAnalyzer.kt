@@ -17,16 +17,24 @@ object ScreenAnalyzer {
         TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
     }
 
-    fun initializeOpenCv(): Boolean = OpenCVLoader.initLocal()
+    fun initializeOpenCv(): Boolean = runCatching { OpenCVLoader.initLocal() }
+        .onFailure { Log.e(TAG, "OpenCV initialization failed", it) }
+        .getOrDefault(false)
 
     /** The analyzer takes ownership of the bitmap and recycles it after OCR completes. */
     fun analyze(bitmap: Bitmap, onText: (String) -> Unit = {}, onFinished: () -> Unit = {}) {
+        if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) {
+            Log.w(TAG, "Ignoring invalid OCR bitmap")
+            runCatching(onFinished).onFailure { Log.e(TAG, "OCR completion callback failed", it) }
+            return
+        }
+
         val task = try {
             recognizer.process(InputImage.fromBitmap(bitmap, 0))
         } catch (error: Exception) {
             Log.e(TAG, "Could not start OCR", error)
-            bitmap.recycle()
-            onFinished()
+            if (!bitmap.isRecycled) bitmap.recycle()
+            runCatching(onFinished).onFailure { Log.e(TAG, "OCR completion callback failed", it) }
             return
         }
         task.addOnSuccessListener { result ->
@@ -38,25 +46,33 @@ object ScreenAnalyzer {
             Log.e(TAG, "OCR failed", error)
         }.addOnCompleteListener {
             if (!bitmap.isRecycled) bitmap.recycle()
-            onFinished()
+            runCatching(onFinished)
+                .onFailure { Log.e(TAG, "OCR completion callback failed", it) }
         }
     }
 
     /** Returns the best normalized template-match score and center point. */
     fun findTemplate(screen: Bitmap, template: Bitmap, threshold: Double = 0.88): Match? {
+        if (threshold.isNaN() || threshold < 0.0 || threshold > 1.0) return null
+        if (screen.isRecycled || template.isRecycled) return null
+        if (screen.width <= 0 || screen.height <= 0 || template.width <= 0 || template.height <= 0) return null
+        if (template.width > screen.width || template.height > screen.height) return null
         if (!initializeOpenCv()) return null
+
         val source = Mat()
         val target = Mat()
         val result = Mat()
         return try {
             Utils.bitmapToMat(screen, source)
             Utils.bitmapToMat(template, target)
+            if (source.empty() || target.empty()) return null
             Imgproc.cvtColor(source, source, Imgproc.COLOR_RGBA2GRAY)
             Imgproc.cvtColor(target, target, Imgproc.COLOR_RGBA2GRAY)
             if (target.cols() > source.cols() || target.rows() > source.rows()) return null
             Imgproc.matchTemplate(source, target, result, Imgproc.TM_CCOEFF_NORMED)
+            if (result.empty()) return null
             val minMax = Core.minMaxLoc(result)
-            if (minMax.maxVal < threshold) null else Match(
+            if (minMax.maxVal.isNaN() || minMax.maxVal < threshold) null else Match(
                 x = (minMax.maxLoc.x + target.cols() / 2.0).toFloat(),
                 y = (minMax.maxLoc.y + target.rows() / 2.0).toFloat(),
                 confidence = minMax.maxVal
