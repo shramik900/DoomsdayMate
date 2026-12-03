@@ -10,7 +10,7 @@ class SafeActionGateTest {
         isFreeAction = true,
         verifiedScreen = VerifiedScreen(
             packageName = "com.example.doomsday",
-            screenId = "home_verified",
+            screenId = "home",
             confidence = 0.98f,
             capturedAtElapsedMs = 10_000L
         ),
@@ -109,11 +109,28 @@ class SafeActionGateTest {
             SafeActionGate.ActionType.START_RESOURCE_MARCH,
             SafeActionGate.ActionType.START_ZOMBIE_HUNT
         )) {
+            val mapContext = safeContext().copy(
+                verifiedScreen = safeContext().verifiedScreen!!.copy(screenId = "world_map"),
+                squadIsBusy = true
+            )
             assertEquals(
                 SafeActionGate.Decision.Block("Отряд занят — действие пропущено"),
-                SafeActionGate.evaluate(action, safeContext().copy(squadIsBusy = true))
+                SafeActionGate.evaluate(action, mapContext)
             )
         }
+    }
+
+    @Test
+    fun blocksActionOnWrongVerifiedScreen() {
+        assertEquals(
+            SafeActionGate.Decision.Block("Это действие запрещено на текущем экране"),
+            SafeActionGate.evaluate(
+                SafeActionGate.ActionType.COLLECT_FREE_REWARD,
+                safeContext().copy(
+                    verifiedScreen = safeContext().verifiedScreen!!.copy(screenId = "world_map")
+                )
+            )
+        )
     }
 
     @Test
