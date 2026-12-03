@@ -406,6 +406,15 @@ private fun DashboardScreen(
             )
         }
 
+        StatusCard("Специальные возможности", "Разрешение Android для управления касаниями", accessibilityActive)
+        OutlinedButton(onClick = onAccessibility, modifier = Modifier.fillMaxWidth()) {
+            Text(if (accessibilityActive) "Настроить специальные возможности" else "Включить специальные возможности")
+        }
+        Text(
+            "После включения вернись сюда. Список игровых задач находится ниже.",
+            color = Color.Gray,
+            style = MaterialTheme.typography.bodySmall
+        )
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Text("Игровые направления", style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = onOpenTasks) { Text("Все задачи") }
