@@ -6,7 +6,14 @@ import android.graphics.Path
 import android.view.accessibility.AccessibilityEvent
 
 class GameAccessibilityService : AccessibilityService() {
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        val packageName = event?.packageName?.toString()?.takeIf { it.isNotBlank() } ?: return
+        sendBroadcast(
+            Intent(ACTION_FOREGROUND_APP)
+                .setPackage(packageName = this.packageName)
+                .putExtra(EXTRA_FOREGROUND_PACKAGE, packageName)
+        )
+    }
     override fun onInterrupt() = Unit
 
     override fun onServiceConnected() {
@@ -35,6 +42,8 @@ class GameAccessibilityService : AccessibilityService() {
     }
 
     companion object {
+        const val ACTION_FOREGROUND_APP = "com.doomsdaymate.nativeapp.FOREGROUND_APP"
+        const val EXTRA_FOREGROUND_PACKAGE = "foreground_package"
         @Volatile var instance: GameAccessibilityService? = null
             private set
     }
