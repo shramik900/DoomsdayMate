@@ -332,7 +332,17 @@ class _HomePageState extends State<HomePage> {
     ],
   );
 
-  Future<void> _openAccessibilitySettings() async {\n    try {\n      await const MethodChannel('com.doomsdaymate/accessibility').invokeMethod('openAccessibilitySettings');\n    } on PlatformException {\n      if (mounted) {\n        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Не удалось открыть настройки специальных возможностей.')));\n      }\n    }\n  }\n\n  Widget _about() => ListView(
+  Future<void> _openAccessibilitySettings() async {
+    try {
+      await const MethodChannel('com.doomsdaymate/accessibility').invokeMethod('openAccessibilitySettings');
+    } on PlatformException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Не удалось открыть настройки специальных возможностей.')));
+      }
+    }
+  }
+
+  Widget _about() => ListView(
     padding: const EdgeInsets.all(18),
     children: [
       const SizedBox(height: 20),
@@ -341,10 +351,17 @@ class _HomePageState extends State<HomePage> {
       const Center(child: Text('DoomsdayMate', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold))),
       const Center(child: Text('Личный помощник командира • Android')),
       const SizedBox(height: 22),
-      _aboutTile(Icons.phone_android, 'Автономная работа', 'Данные и отметки хранятся на телефоне. Сервер и аккаунт не нужны.'),\n      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [\n        const Text('Служба специальных возможностей', style: TextStyle(fontWeight: FontWeight.w700)),\n        const SizedBox(height: 6),\n        const Text('Нужна для будущего распознавания интерфейса. На этом этапе служба пассивная: не нажимает кнопки и не управляет игрой.'),\n        const SizedBox(height: 10),\n        Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(onPressed: _openAccessibilitySettings, icon: const Icon(Icons.accessibility_new), label: const Text('Открыть настройки Android'))),\n      ]))),
+      _aboutTile(Icons.phone_android, 'Автономная работа', 'Данные и отметки хранятся на телефоне. Сервер и аккаунт не нужны.'),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Служба специальных возможностей', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 6),
+        const Text('Служба пока только подготовлена. Распознавание и безопасное управление будут включаться после подключения и проверки модулей.'),
+        const SizedBox(height: 10),
+        Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(onPressed: _openAccessibilitySettings, icon: const Icon(Icons.accessibility_new), label: const Text('Открыть настройки Android'))),
+      ]))),
       _aboutTile(Icons.checklist, 'Игровой контроль', '${groups.length} направлений и $totalTasks пунктов для ручной отметки.'),
       _aboutTile(Icons.lock_outline, 'Безопасность', 'Не запрашивает пароль от Doomsday и не подключается к игровому аккаунту.'),
-      _aboutTile(Icons.info_outline, 'Ограничения', 'Приложение пока не читает экран игры и не нажимает кнопки. Напоминания и учёт не означают автоматическое получение наград.'),
+      _aboutTile(Icons.info_outline, 'Ограничения', 'Автоматизация пока не активна: сначала требуется подключить захват экрана, распознавание и проверить шаблоны кнопок.'),
       const SizedBox(height: 12),
       const Text('Игровые функции и названия могут меняться с обновлениями Doomsday: Last Survivors. Список помощника можно расширять без серверной части.', style: TextStyle(color: Colors.black54, fontSize: 12)),
     ],
