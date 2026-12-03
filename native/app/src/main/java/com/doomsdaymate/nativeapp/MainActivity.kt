@@ -61,7 +61,12 @@ import com.doomsdaymate.nativeapp.data.TaskCatalog
 import com.doomsdaymate.nativeapp.data.AutomationCatalog
 import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
 import com.doomsdaymate.nativeapp.reminders.EventReminderScheduler
+import com.doomsdaymate.nativeapp.automation.AutomationEventLog
 import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private data class GameApp(val label: String, val packageName: String)
 
@@ -82,17 +87,27 @@ class MainActivity : ComponentActivity() {
     private var moduleEnabled by mutableStateOf(mapOf<String, Boolean>())
     private var moduleIntervals by mutableStateOf(mapOf<String, String>())
     private var squadSelections by mutableStateOf(mapOf("region_resources" to 0, "zombie_hunt" to 0))
+    private var activityLog by mutableStateOf(listOf<AutomationEventLog.Entry>())
 
     private val ocrReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 ScreenCaptureService.ACTION_OCR_RESULT -> {
                     intent.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT)?.let { recognizedText = it }
-                    intent.getStringExtra(ScreenCaptureService.EXTRA_SCREEN_STATE)?.let { screenState = it }
+                    intent.getStringExtra(ScreenCaptureService.EXTRA_SCREEN_STATE)?.let { nextState ->
+                        if (nextState != screenState) {
+                            screenState = nextState
+                            recordActivity("Состояние экрана", "Распознавание: $nextState")
+                        }
+                    }
                 }
                 GameAccessibilityService.ACTION_FOREGROUND_APP -> {
-                    foregroundPackage = intent.getStringExtra(GameAccessibilityService.EXTRA_FOREGROUND_PACKAGE)
+                    val nextPackage = intent.getStringExtra(GameAccessibilityService.EXTRA_FOREGROUND_PACKAGE)
                         ?: "Неизвестно"
+                    if (nextPackage != foregroundPackage) {
+                        foregroundPackage = nextPackage
+                        recordActivity("Активное приложение", nextPackage)
+                    }
                 }
             }
         }
@@ -117,6 +132,13 @@ class MainActivity : ComponentActivity() {
         completedTaskIds = TaskCatalog.groups.flatMap { it.tasks }
             .filter { prefs.getBoolean("task_${it.id}", false) }
             .map { it.id }.toSet()
+        activityLog = runCatching {
+            val json = JSONArray(prefs.getString("automation_event_log", "[]"))
+            List(json.length()) { index ->
+                val item = json.getJSONObject(index)
+                AutomationEventLog.Entry(item.optLong("time"), item.optString("title"), item.optString("detail"))
+            }
+        }.getOrDefault(emptyList())
         notes = runCatching {
             val json = JSONArray(prefs.getString("mate_notes", "[]"))
             List(json.length()) { index -> json.getString(index) }
@@ -179,6 +201,12 @@ class MainActivity : ComponentActivity() {
                                 selected = selectedTab == 4,
                                 onClick = { selectedTab = 4 },
                                 icon = { androidx.compose.material3.Icon(Icons.Default.Info, contentDescription = null) },
+                                label = { Text("Журнал") }
+                            )
+                            NavigationBarItem(
+                                selected = selectedTab == 5,
+                                onClick = { selectedTab = 5 },
+                                icon = { androidx.compose.material3.Icon(Icons.Default.Info, contentDescription = null) },
                                 label = { Text("О приложении") }
                             )
                         }
@@ -219,6 +247,7 @@ class MainActivity : ComponentActivity() {
                                 onToggle = { taskId, checked ->
                                     completedTaskIds = if (checked) completedTaskIds + taskId else completedTaskIds - taskId
                                     prefs.edit().putBoolean("task_$taskId", checked).apply()
+                                    recordActivity(if (checked) "Задача отмечена" else "Отметка снята", taskId)
                                 },
                                 onReset = {
                                     resetTasks()
@@ -260,12 +289,29 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                             )
+                            4 -> ActivityLogScreen(
+                                entries = activityLog,
+                                onClear = {
+                                    activityLog = emptyList()
+                                    prefs.edit().remove("automation_event_log").apply()
+                                }
+                            )
                             else -> AboutScreen()
                         }
                     }
                 }
             }
         }
+    }
+
+    private fun recordActivity(title: String, detail: String) {
+        activityLog = AutomationEventLog.append(activityLog, title, detail, System.currentTimeMillis())
+        val json = JSONArray()
+        activityLog.forEach { entry ->
+            json.put(JSONObject().put("time", entry.timestampMs).put("title", entry.title).put("detail", entry.detail))
+        }
+        getSharedPreferences("doomsdaymate_local", MODE_PRIVATE)
+            .edit().putString("automation_event_log", json.toString()).apply()
     }
 
     private fun findDoomsdayApps(): List<GameApp> {
@@ -667,6 +713,44 @@ private fun AutomationSettingsScreen(
                             reminderTimes = reminderTimes - module.id
                         }
                     ) { Text("Отменить напоминание") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActivityLogScreen(
+    entries: List<AutomationEventLog.Entry>,
+    onClear: () -> Unit
+) {
+    val formatter = remember { SimpleDateFormat("dd.MM HH:mm:ss", Locale.getDefault()) }
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text("Журнал действий", style = MaterialTheme.typography.headlineSmall)
+                Text("Локальная история распознавания и отметок. Это журнал событий, а не подтверждение выполнения игровых действий.",
+                    color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            }
+            TextButton(onClick = onClear, enabled = entries.isNotEmpty()) { Text("Очистить") }
+        }
+        Text("Записей: ${entries.size} / ${AutomationEventLog.MAX_ENTRIES}", color = Color.Gray)
+        if (entries.isEmpty()) {
+            Card(Modifier.fillMaxWidth()) {
+                Text("Пока событий нет. Здесь появятся изменения состояния экрана, переключения активного приложения и отметки задач.",
+                    Modifier.padding(16.dp))
+            }
+        } else {
+            entries.forEach { entry ->
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(entry.title, style = MaterialTheme.typography.titleMedium)
+                        if (entry.detail.isNotBlank()) Text(entry.detail, style = MaterialTheme.typography.bodyMedium)
+                        Text(formatter.format(Date(entry.timestampMs)), color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                    }
                 }
             }
         }
