@@ -7,6 +7,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('DoomsdayMate'), findsOneWidget);
     expect(find.text('КОМАНДНЫЙ ЦЕНТР'), findsOneWidget);
-    expect(find.text('Контроль игры'), findsOneWidget);
+    expect(find.text('Игровые направления'), findsOneWidget);
   });
 }
