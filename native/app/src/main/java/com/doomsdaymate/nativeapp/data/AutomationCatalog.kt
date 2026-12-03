@@ -25,7 +25,7 @@ object AutomationCatalog {
         AutomationModule("shelter_buffs", "Активировать бафы в убежище", "Проверять доступные усиления", 3600),
         AutomationModule("alliance_help", "Нажимать кнопку помощи", "Помогать участникам альянса", 60),
         AutomationModule("police_station", "Полицейский участок", "Запускать поиск в полицейском участке", 300),
-        AutomationModule("radar", "Радар", "Выполнять задания с радара", 180, true),
+        AutomationModule("radar", "Радар", "Проверять доступные задания радара", 180, false),
         AutomationModule("alliance_tech", "Взносы в технологии", "Делать взносы в технологии альянса", 900),
         AutomationModule("alliance_gifts", "Подарки", "Собирать подарки альянса", 600),
         AutomationModule("garage", "Гараж", "Запускать производство в гараже", 300),
