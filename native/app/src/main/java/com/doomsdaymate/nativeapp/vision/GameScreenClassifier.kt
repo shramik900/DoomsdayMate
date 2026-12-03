@@ -29,7 +29,7 @@ object GameScreenClassifier {
             "connecting",
             "подключение"
         )
-        val hasProgress = Regex("""\\b\\d{1,3}\\s*%""").containsMatchIn(text)
+        val hasProgress = Regex("""\b\d{1,3}\s*%""").containsMatchIn(text)
         if (loadingSignals.any(text::contains) || (hasProgress && text.length < 180)) {
             return State.LOADING
         }
