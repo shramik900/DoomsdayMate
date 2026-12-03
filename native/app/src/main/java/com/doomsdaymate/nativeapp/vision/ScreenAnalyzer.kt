@@ -53,7 +53,7 @@ object ScreenAnalyzer {
 
     /** Returns the best normalized template-match score and center point. */
     fun findTemplate(screen: Bitmap, template: Bitmap, threshold: Double = 0.88): Match? {
-        if (threshold.isNaN() || threshold < 0.0 || threshold > 1.0) return null
+        if (!TemplateMatchScore.isValidThreshold(threshold)) return null
         if (screen.isRecycled || template.isRecycled) return null
         if (screen.width <= 0 || screen.height <= 0 || template.width <= 0 || template.height <= 0) return null
         if (template.width > screen.width || template.height > screen.height) return null
@@ -72,7 +72,7 @@ object ScreenAnalyzer {
             Imgproc.matchTemplate(source, target, result, Imgproc.TM_CCOEFF_NORMED)
             if (result.empty()) return null
             val minMax = Core.minMaxLoc(result)
-            if (minMax.maxVal.isNaN() || minMax.maxVal < threshold) null else Match(
+            if (!TemplateMatchScore.isAccepted(minMax.maxVal, threshold)) null else Match(
                 x = (minMax.maxLoc.x + target.cols() / 2.0).toFloat(),
                 y = (minMax.maxLoc.y + target.rows() / 2.0).toFloat(),
                 confidence = minMax.maxVal
