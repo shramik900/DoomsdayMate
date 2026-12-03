@@ -1,8 +1,11 @@
 package com.doomsdaymate.nativeapp
 
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.ComponentName
 import android.content.Intent
+import android.content.IntentFilter
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
 import android.provider.Settings
@@ -61,6 +64,16 @@ class MainActivity : ComponentActivity() {
     private var selectedTab by mutableStateOf(0)
     private var completedTaskIds by mutableStateOf(setOf<String>())
     private var notes by mutableStateOf(listOf<String>())
+    private var recognizedText by mutableStateOf("")
+    private var ocrReceiverRegistered = false
+
+    private val ocrReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == ScreenCaptureService.ACTION_OCR_RESULT) {
+                recognizedText = intent.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT).orEmpty()
+            }
+        }
+    }
 
     private val captureLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == Activity.RESULT_OK && result.data != null) {
@@ -151,6 +164,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 captureActive = captureActive,
                                 accessibilityActive = accessibilityActive,
+                                recognizedText = recognizedText,
                                 onCapture = {
                                     val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
                                     captureLauncher.launch(manager.createScreenCaptureIntent())
@@ -194,6 +208,27 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (!ocrReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                this,
+                ocrReceiver,
+                IntentFilter(ScreenCaptureService.ACTION_OCR_RESULT),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            ocrReceiverRegistered = true
+        }
+    }
+
+    override fun onStop() {
+        if (ocrReceiverRegistered) {
+            unregisterReceiver(ocrReceiver)
+            ocrReceiverRegistered = false
+        }
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         val enabled = Settings.Secure.getString(
@@ -213,6 +248,7 @@ private fun DashboardScreen(
     onOpenGroup: (String) -> Unit,
     captureActive: Boolean,
     accessibilityActive: Boolean,
+    recognizedText: String,
     onCapture: () -> Unit,
     onAccessibility: () -> Unit
 ) {
@@ -242,6 +278,16 @@ private fun DashboardScreen(
         }
         Text("Подключение к игре", style = MaterialTheme.typography.titleLarge)
         StatusCard("Распознавание экрана", "OpenCV + ML Kit OCR", captureActive)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Что распознано на экране", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    recognizedText.ifBlank { "Запусти захват экрана и открой игру. Распознанный текст появится здесь." },
+                    color = if (recognizedText.isBlank()) Color.Gray else MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
         StatusCard("Управление касаниями", "Android Accessibility Service", accessibilityActive)
         Button(onClick = onCapture, modifier = Modifier.fillMaxWidth()) {
             Text("Разрешить захват экрана")
