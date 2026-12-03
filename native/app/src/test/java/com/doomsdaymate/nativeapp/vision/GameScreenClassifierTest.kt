@@ -48,7 +48,7 @@ class GameScreenClassifierTest {
     fun doesNotMatchMenuWordsInsideUnrelatedWords() {
         assertEquals(
             GameScreenClassifier.State.UNKNOWN,
-            GameScreenClassifier.classify("Некарта героический альянсовый")
+            GameScreenClassifier.classify("Некарта герметичный аллея")
         )
     }
 
