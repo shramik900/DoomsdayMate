@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const DoomsdayMateApp());
@@ -331,7 +332,7 @@ class _HomePageState extends State<HomePage> {
     ],
   );
 
-  Widget _about() => ListView(
+  Future<void> _openAccessibilitySettings() async {\n    try {\n      await const MethodChannel('com.doomsdaymate/accessibility').invokeMethod('openAccessibilitySettings');\n    } on PlatformException {\n      if (mounted) {\n        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Не удалось открыть настройки специальных возможностей.')));\n      }\n    }\n  }\n\n  Widget _about() => ListView(
     padding: const EdgeInsets.all(18),
     children: [
       const SizedBox(height: 20),
@@ -340,7 +341,7 @@ class _HomePageState extends State<HomePage> {
       const Center(child: Text('DoomsdayMate', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold))),
       const Center(child: Text('Личный помощник командира • Android')),
       const SizedBox(height: 22),
-      _aboutTile(Icons.phone_android, 'Автономная работа', 'Данные и отметки хранятся на телефоне. Сервер и аккаунт не нужны.'),
+      _aboutTile(Icons.phone_android, 'Автономная работа', 'Данные и отметки хранятся на телефоне. Сервер и аккаунт не нужны.'),\n      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [\n        const Text('Служба специальных возможностей', style: TextStyle(fontWeight: FontWeight.w700)),\n        const SizedBox(height: 6),\n        const Text('Нужна для будущего распознавания интерфейса. На этом этапе служба пассивная: не нажимает кнопки и не управляет игрой.'),\n        const SizedBox(height: 10),\n        Align(alignment: Alignment.centerLeft, child: OutlinedButton.icon(onPressed: _openAccessibilitySettings, icon: const Icon(Icons.accessibility_new), label: const Text('Открыть настройки Android'))),\n      ]))),
       _aboutTile(Icons.checklist, 'Игровой контроль', '${groups.length} направлений и $totalTasks пунктов для ручной отметки.'),
       _aboutTile(Icons.lock_outline, 'Безопасность', 'Не запрашивает пароль от Doomsday и не подключается к игровому аккаунту.'),
       _aboutTile(Icons.info_outline, 'Ограничения', 'Приложение пока не читает экран игры и не нажимает кнопки. Напоминания и учёт не означают автоматическое получение наград.'),
