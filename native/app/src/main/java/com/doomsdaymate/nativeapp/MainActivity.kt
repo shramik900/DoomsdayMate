@@ -120,8 +120,8 @@ class MainActivity : ComponentActivity() {
         }.getOrDefault(emptyList())
         ScreenAnalyzer.initializeOpenCv()
         installedGames = findDoomsdayApps()
-        moduleEnabled = AutomationCatalog.modules.associate { module -> module.id to prefs.getBoolean("module_enabled_${module.id}", false) }
-        moduleIntervals = AutomationCatalog.modules.associate { module -> module.id to prefs.getInt("module_interval_${module.id}", module.defaultIntervalSeconds).toString() }
+        moduleEnabled = AutomationCatalog.allModules.associate { module -> module.id to prefs.getBoolean("module_enabled_${module.id}", false) }
+        moduleIntervals = AutomationCatalog.allModules.associate { module -> module.id to prefs.getInt("module_interval_${module.id}", module.defaultIntervalSeconds).toString() }
 
         setContent {
             var expandedGroupId by remember { mutableStateOf(TaskCatalog.groups.first().id) }
@@ -569,6 +569,7 @@ private fun AutomationSettingsScreen(
             color = Color.Gray,
             style = MaterialTheme.typography.bodySmall
         )
+        Text("Основные модули", style = MaterialTheme.typography.titleLarge)
         AutomationCatalog.modules.forEach { module ->
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -592,6 +593,38 @@ private fun AutomationSettingsScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Интервал, секунд") },
+                        supportingText = { Text("Допустимо от 1 до 86400 секунд") },
+                        singleLine = true
+                    )
+                }
+            }
+        }
+        Text("Ивенты — каждый отдельно", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Каждый ивент имеет собственный переключатель и интервал проверки. Интервал не означает длительность самого события.",
+            color = Color.Gray,
+            style = MaterialTheme.typography.bodySmall
+        )
+        AutomationCatalog.events.forEach { module ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text(module.title, style = MaterialTheme.typography.titleMedium)
+                            Text(module.description, color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Switch(
+                            checked = enabled[module.id] ?: false,
+                            onCheckedChange = { onEnabledChange(module.id, it) }
+                        )
+                    }
+                    OutlinedTextField(
+                        value = intervals[module.id] ?: module.defaultIntervalSeconds.toString(),
+                        onValueChange = { input ->
+                            if (input.length <= 5 && input.all(Char::isDigit)) onIntervalChange(module.id, input)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Интервал проверки, секунд") },
                         supportingText = { Text("Допустимо от 1 до 86400 секунд") },
                         singleLine = true
                     )
