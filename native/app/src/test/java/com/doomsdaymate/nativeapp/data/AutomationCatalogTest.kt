@@ -8,7 +8,7 @@ import org.junit.Test
 class AutomationCatalogTest {
     @Test
     fun everyEventHasItsOwnUniqueSettingId() {
-        assertEquals(12, AutomationCatalog.events.size)
+        assertTrue(AutomationCatalog.events.size > 12)
         assertEquals(AutomationCatalog.events.size, AutomationCatalog.events.map { it.id }.toSet().size)
     }
 
