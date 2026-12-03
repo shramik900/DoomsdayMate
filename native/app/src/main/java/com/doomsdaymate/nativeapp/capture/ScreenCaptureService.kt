@@ -29,6 +29,7 @@ class ScreenCaptureService : Service() {
     private var worker: HandlerThread? = null
     private var handler: Handler? = null
     private val analyzing = AtomicBoolean(false)
+    private var lastPublishedText: String? = null
 
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
@@ -91,7 +92,21 @@ class ScreenCaptureService : Service() {
                     padded.copyPixelsFromBuffer(plane.buffer)
                     val frame = Bitmap.createBitmap(padded, 0, 0, image.width, image.height)
                     padded.recycle()
-                    ScreenAnalyzer.analyze(frame, onFinished = { analyzing.set(false) })
+                    ScreenAnalyzer.analyze(
+                        frame,
+                        onText = { recognized ->
+                            val normalized = recognized.trim()
+                            if (normalized.isNotEmpty() && normalized != lastPublishedText) {
+                                lastPublishedText = normalized
+                                sendBroadcast(
+                                    Intent(ACTION_OCR_RESULT)
+                                        .setPackage(packageName)
+                                        .putExtra(EXTRA_OCR_TEXT, normalized)
+                                )
+                            }
+                        },
+                        onFinished = { analyzing.set(false) }
+                    )
                 }
             } catch (error: Exception) {
                 analyzing.set(false)
@@ -143,5 +158,7 @@ class ScreenCaptureService : Service() {
         private const val NOTIFICATION_ID = 4101
         const val EXTRA_RESULT_CODE = "projection_result_code"
         const val EXTRA_RESULT_DATA = "projection_result_data"
+        const val ACTION_OCR_RESULT = "com.doomsdaymate.nativeapp.OCR_RESULT"
+        const val EXTRA_OCR_TEXT = "recognized_text"
     }
 }
