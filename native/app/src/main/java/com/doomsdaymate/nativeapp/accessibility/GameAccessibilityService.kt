@@ -45,6 +45,11 @@ class GameAccessibilityService : AccessibilityService() {
     ) {
         // Do not trust a caller's foreground boolean/package: bind the proof to
         // the package most recently observed by this AccessibilityService.
+        val metrics = resources.displayMetrics
+        if (!SafeTapBounds.contains(x, y, metrics.widthPixels, metrics.heightPixels)) {
+            onComplete?.invoke(false)
+            return
+        }
         val serviceVerifiedContext = context.copy(
             gameIsForeground = context.gameIsForeground &&
                 lastForegroundPackage != null &&
@@ -62,7 +67,7 @@ class GameAccessibilityService : AccessibilityService() {
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0, 80))
             .build()
-        dispatchGesture(gesture, object : GestureResultCallback() {
+        val accepted = dispatchGesture(gesture, object : GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
                 onComplete?.invoke(true)
             }
@@ -70,6 +75,7 @@ class GameAccessibilityService : AccessibilityService() {
                 onComplete?.invoke(false)
             }
         }, null)
+        if (!accepted) onComplete?.invoke(false)
     }
 
     companion object {
