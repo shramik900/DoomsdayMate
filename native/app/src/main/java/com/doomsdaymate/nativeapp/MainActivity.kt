@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
 import android.provider.Settings
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notes
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -57,6 +59,8 @@ import com.doomsdaymate.nativeapp.data.TaskCatalog
 import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
 import org.json.JSONArray
 
+private data class GameApp(val label: String, val packageName: String)
+
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     private var captureActive by mutableStateOf(false)
@@ -66,6 +70,9 @@ class MainActivity : ComponentActivity() {
     private var notes by mutableStateOf(listOf<String>())
     private var recognizedText by mutableStateOf("")
     private var ocrReceiverRegistered = false
+    private var installedGames by mutableStateOf(listOf<GameApp>())
+    private var showGamePicker by mutableStateOf(false)
+    private var launchMessage by mutableStateOf("Игра ещё не запущена")
 
     private val ocrReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -99,6 +106,7 @@ class MainActivity : ComponentActivity() {
             List(json.length()) { index -> json.getString(index) }
         }.getOrDefault(emptyList())
         ScreenAnalyzer.initializeOpenCv()
+        installedGames = findDoomsdayApps()
 
         setContent {
             var expandedGroupId by remember { mutableStateOf(TaskCatalog.groups.first().id) }
@@ -165,6 +173,12 @@ class MainActivity : ComponentActivity() {
                                 captureActive = captureActive,
                                 accessibilityActive = accessibilityActive,
                                 recognizedText = recognizedText,
+                                installedGames = installedGames,
+                                showGamePicker = showGamePicker,
+                                launchMessage = launchMessage,
+                                onChooseGame = { app -> launchGame(app) },
+                                onOpenGamePicker = { installedGames = findDoomsdayApps(); showGamePicker = true },
+                                onDismissGamePicker = { showGamePicker = false },
                                 onCapture = {
                                     val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
                                     captureLauncher.launch(manager.createScreenCaptureIntent())
@@ -208,6 +222,31 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun findDoomsdayApps(): List<GameApp> {
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        return packageManager.queryIntentActivities(launcherIntent, 0)
+            .mapNotNull { info ->
+                val label = info.loadLabel(packageManager)?.toString().orEmpty()
+                val packageName = info.activityInfo?.packageName.orEmpty()
+                if (packageName.isBlank() || !label.contains("doomsday", ignoreCase = true)) null
+                else GameApp(label, packageName)
+            }
+            .distinctBy { it.packageName }
+            .sortedBy { it.label.lowercase() }
+    }
+
+    private fun launchGame(app: GameApp) {
+        showGamePicker = false
+        val launchIntent = packageManager.getLaunchIntentForPackage(app.packageName)
+        if (launchIntent == null) {
+            launchMessage = "Не удалось открыть ${app.label}"
+            return
+        }
+        launchMessage = "Запускаю ${app.label}. Жду загрузки игры…"
+        runCatching { startActivity(launchIntent) }
+            .onFailure { launchMessage = "Ошибка запуска: ${it.localizedMessage ?: "неизвестная ошибка"}" }
+    }
+
     override fun onStart() {
         super.onStart()
         if (!ocrReceiverRegistered) {
@@ -249,6 +288,12 @@ private fun DashboardScreen(
     captureActive: Boolean,
     accessibilityActive: Boolean,
     recognizedText: String,
+    installedGames: List<GameApp>,
+    showGamePicker: Boolean,
+    launchMessage: String,
+    onChooseGame: (GameApp) -> Unit,
+    onOpenGamePicker: () -> Unit,
+    onDismissGamePicker: () -> Unit,
     onCapture: () -> Unit,
     onAccessibility: () -> Unit
 ) {
@@ -277,6 +322,38 @@ private fun DashboardScreen(
             }
         }
         Text("Подключение к игре", style = MaterialTheme.typography.titleLarge)
+        Text(launchMessage, color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+        Button(onClick = onOpenGamePicker, modifier = Modifier.fillMaxWidth()) {
+            Text("Запустить Doomsday")
+        }
+        if (showGamePicker) {
+            AlertDialog(
+                onDismissRequest = onDismissGamePicker,
+                title = { Text("Выбрать версию игры") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (installedGames.isEmpty()) {
+                            Text("Не нашёл установленную игру с названием Doomsday. Проверь, что игра установлена.")
+                        } else {
+                            installedGames.forEach { app ->
+                                OutlinedButton(
+                                    onClick = { onChooseGame(app) },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(Modifier.fillMaxWidth()) {
+                                        Text(app.label)
+                                        Text(app.packageName, color = Color.Gray, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = onDismissGamePicker) { Text("Закрыть") }
+                }
+            )
+        }
         StatusCard("Распознавание экрана", "OpenCV + ML Kit OCR", captureActive)
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
