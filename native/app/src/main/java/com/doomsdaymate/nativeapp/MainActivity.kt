@@ -420,6 +420,21 @@ private fun DashboardScreen(
         }
         Text("Подключение к игре", style = MaterialTheme.typography.titleLarge)
         Text(launchMessage, color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                val screenDescription = when (screenState) {
+                    "LOADING" -> "Игра загружается"
+                    "HOME_CANDIDATE" -> "Похоже на главный экран — это ещё не разрешение на нажатия"
+                    else -> "Экран не подтверждён — автоматические действия остановлены"
+                }
+                Text("Диагностика экрана", style = MaterialTheme.typography.titleMedium)
+                Text(screenDescription, color = if (screenState == "HOME_CANDIDATE") Color(0xFF946200) else Color.Gray)
+                Text("Захват экрана: ${if (captureActive) "включён" else "выключен"}")
+                Text("Активное приложение: $foregroundPackage", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                Text("OCR — только подсказка. Сам по себе он не разрешает управление игрой.",
+                    color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            }
+        }
         Button(onClick = onOpenGamePicker, modifier = Modifier.fillMaxWidth()) {
             Text("Запустить Doomsday")
         }
