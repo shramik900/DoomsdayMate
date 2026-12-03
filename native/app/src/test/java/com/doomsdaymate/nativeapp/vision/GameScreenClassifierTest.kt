@@ -29,10 +29,39 @@ class GameScreenClassifierTest {
     }
 
     @Test
-    fun marksMultipleGameMenuSignalsAsHomeCandidate() {
+    fun marksMultipleIndependentGameMenuSignalsAsHomeCandidate() {
         assertEquals(
             GameScreenClassifier.State.HOME_CANDIDATE,
-            GameScreenClassifier.classify("Альянс Герои Карта")
+            GameScreenClassifier.classify("Альянс! Герои, Карта")
         )
+    }
+
+    @Test
+    fun repeatedSingleSignalDoesNotLookLikeHomeScreen() {
+        assertEquals(
+            GameScreenClassifier.State.UNKNOWN,
+            GameScreenClassifier.classify("Альянс альянс альянс")
+        )
+    }
+
+    @Test
+    fun doesNotMatchMenuWordsInsideUnrelatedWords() {
+        assertEquals(
+            GameScreenClassifier.State.UNKNOWN,
+            GameScreenClassifier.classify("Некарта героический альянсовый")
+        )
+    }
+
+    @Test
+    fun supportsRussianInflectionsAndYoNormalization() {
+        assertEquals(
+            GameScreenClassifier.State.HOME_CANDIDATE,
+            GameScreenClassifier.classify("Почта задания убежище")
+        )
+    }
+
+    @Test
+    fun blankTextIsUnknown() {
+        assertEquals(GameScreenClassifier.State.UNKNOWN, GameScreenClassifier.classify("  ...  "))
     }
 }
