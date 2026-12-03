@@ -7,7 +7,15 @@ class SafeActionGateTest {
     private fun safeContext() = SafeActionGate.Context(
         gameIsForeground = true,
         homeScreenVerified = true,
-        isFreeAction = true
+        isFreeAction = true,
+        verifiedScreen = VerifiedScreen(
+            packageName = "com.example.doomsday",
+            screenId = "home_verified",
+            confidence = 0.98f,
+            capturedAtElapsedMs = 10_000L
+        ),
+        foregroundPackage = "com.example.doomsday",
+        nowElapsedMs = 11_000L
     )
 
     @Test
@@ -20,12 +28,53 @@ class SafeActionGateTest {
     }
 
     @Test
-    fun blocksUnverifiedScreenEvenWhenOcrLooksPromising() {
+    fun blocksOcrCandidateWithoutVerifiedScreenToken() {
         val result = SafeActionGate.evaluate(
             SafeActionGate.ActionType.COLLECT_FREE_REWARD,
-            safeContext().copy(homeScreenVerified = false)
+            safeContext().copy(verifiedScreen = null)
         )
-        assertEquals(SafeActionGate.Decision.Block("Экран игры не подтверждён"), result)
+        assertEquals(
+            SafeActionGate.Decision.Block("Экран игры не подтверждён или проверка устарела"),
+            result
+        )
+    }
+
+    @Test
+    fun blocksExpiredVerification() {
+        val result = SafeActionGate.evaluate(
+            SafeActionGate.ActionType.COLLECT_FREE_REWARD,
+            safeContext().copy(nowElapsedMs = 13_000L)
+        )
+        assertEquals(
+            SafeActionGate.Decision.Block("Экран игры не подтверждён или проверка устарела"),
+            result
+        )
+    }
+
+    @Test
+    fun blocksVerificationForDifferentForegroundPackage() {
+        val result = SafeActionGate.evaluate(
+            SafeActionGate.ActionType.COLLECT_FREE_REWARD,
+            safeContext().copy(foregroundPackage = "com.other.app")
+        )
+        assertEquals(
+            SafeActionGate.Decision.Block("Экран игры не подтверждён или проверка устарела"),
+            result
+        )
+    }
+
+    @Test
+    fun blocksLowConfidenceVerification() {
+        val result = SafeActionGate.evaluate(
+            SafeActionGate.ActionType.COLLECT_FREE_REWARD,
+            safeContext().copy(
+                verifiedScreen = safeContext().verifiedScreen!!.copy(confidence = 0.90f)
+            )
+        )
+        assertEquals(
+            SafeActionGate.Decision.Block("Экран игры не подтверждён или проверка устарела"),
+            result
+        )
     }
 
     @Test
@@ -68,7 +117,7 @@ class SafeActionGateTest {
     }
 
     @Test
-    fun allowsVerifiedFreeRewardCollection() {
+    fun allowsFreshVerifiedFreeRewardCollection() {
         assertEquals(
             SafeActionGate.Decision.Allow,
             SafeActionGate.evaluate(
