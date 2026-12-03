@@ -20,6 +20,7 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
+import java.util.concurrent.atomic.AtomicBoolean
 
 class ScreenCaptureService : Service() {
     private var projection: MediaProjection? = null
@@ -27,6 +28,13 @@ class ScreenCaptureService : Service() {
     private var reader: ImageReader? = null
     private var worker: HandlerThread? = null
     private var handler: Handler? = null
+    private val analyzing = AtomicBoolean(false)
+
+    private val projectionCallback = object : MediaProjection.Callback() {
+        override fun onStop() {
+            stopSelf()
+        }
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification = createNotification()
@@ -47,10 +55,17 @@ class ScreenCaptureService : Service() {
             return START_NOT_STICKY
         }
 
-        val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        projection = manager.getMediaProjection(resultCode, data)
-        startCapture()
-        return START_NOT_STICKY
+        return try {
+            val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            projection = manager.getMediaProjection(resultCode, data)
+            projection?.registerCallback(projectionCallback, Handler(mainLooper))
+            startCapture()
+            START_NOT_STICKY
+        } catch (error: Exception) {
+            Log.e(TAG, "Could not start screen capture", error)
+            stopSelf()
+            START_NOT_STICKY
+        }
     }
 
     private fun startCapture() {
@@ -64,22 +79,22 @@ class ScreenCaptureService : Service() {
         reader?.setOnImageAvailableListener({ source ->
             val image = source.acquireLatestImage() ?: return@setOnImageAvailableListener
             try {
-                val plane = image.planes[0]
-                val buffer = plane.buffer
-                val pixelStride = plane.pixelStride
-                val rowStride = plane.rowStride
-                val rowPadding = rowStride - pixelStride * image.width
-                val padded = Bitmap.createBitmap(
-                    image.width + rowPadding / pixelStride,
-                    image.height,
-                    Bitmap.Config.ARGB_8888
-                )
-                padded.copyPixelsFromBuffer(buffer)
-                val frame = Bitmap.createBitmap(padded, 0, 0, image.width, image.height)
-                padded.recycle()
-                ScreenAnalyzer.analyze(frame)
-                frame.recycle()
+                if (analyzing.compareAndSet(false, true)) {
+                    val plane = image.planes[0]
+                    val pixelStride = plane.pixelStride
+                    val rowPadding = plane.rowStride - pixelStride * image.width
+                    val padded = Bitmap.createBitmap(
+                        image.width + rowPadding / pixelStride,
+                        image.height,
+                        Bitmap.Config.ARGB_8888
+                    )
+                    padded.copyPixelsFromBuffer(plane.buffer)
+                    val frame = Bitmap.createBitmap(padded, 0, 0, image.width, image.height)
+                    padded.recycle()
+                    ScreenAnalyzer.analyze(frame, onFinished = { analyzing.set(false) })
+                }
             } catch (error: Exception) {
+                analyzing.set(false)
                 Log.e(TAG, "Frame processing failed", error)
             } finally {
                 image.close()
@@ -95,6 +110,7 @@ class ScreenCaptureService : Service() {
     override fun onDestroy() {
         display?.release()
         reader?.close()
+        projection?.unregisterCallback(projectionCallback)
         projection?.stop()
         worker?.quitSafely()
         super.onDestroy()
