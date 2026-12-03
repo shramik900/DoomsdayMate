@@ -8,7 +8,6 @@ import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import org.opencv.android.OpenCVLoader
 import org.opencv.android.Utils
 import org.opencv.core.Core
-import org.opencv.core.CvType
 import org.opencv.core.Mat
 import org.opencv.imgproc.Imgproc
 
@@ -20,17 +19,26 @@ object ScreenAnalyzer {
 
     fun initializeOpenCv(): Boolean = OpenCVLoader.initLocal()
 
-    fun analyze(bitmap: Bitmap, onText: (String) -> Unit = {}) {
-        val image = InputImage.fromBitmap(bitmap, 0)
-        recognizer.process(image)
-            .addOnSuccessListener { result ->
-                val text = result.text
-                Log.d(TAG, "OCR detected 0 characters")
-                onText(text)
-            }
-            .addOnFailureListener { error ->
-                Log.e(TAG, "OCR failed", error)
-            }
+    /** The analyzer takes ownership of the bitmap and recycles it after OCR completes. */
+    fun analyze(bitmap: Bitmap, onText: (String) -> Unit = {}, onFinished: () -> Unit = {}) {
+        val task = try {
+            recognizer.process(InputImage.fromBitmap(bitmap, 0))
+        } catch (error: Exception) {
+            Log.e(TAG, "Could not start OCR", error)
+            bitmap.recycle()
+            onFinished()
+            return
+        }
+        task.addOnSuccessListener { result ->
+            val text = result.text
+            Log.d(TAG, "OCR detected ${text.length} characters")
+            onText(text)
+        }.addOnFailureListener { error ->
+            Log.e(TAG, "OCR failed", error)
+        }.addOnCompleteListener {
+            if (!bitmap.isRecycled) bitmap.recycle()
+            onFinished()
+        }
     }
 
     /** Returns the best normalized template-match score and center point. */
