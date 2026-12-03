@@ -15,7 +15,7 @@ class AutomationCatalogTest {
     @Test
     fun allAutomationModulesHaveSafeDefaultsAndValidIntervals() {
         assertTrue(AutomationCatalog.allModules.all { it.defaultIntervalSeconds in 1..86400 })
-        assertTrue(AutomationCatalog.events.all { !it.defaultEnabled })
+        assertTrue(AutomationCatalog.allModules.all { !it.defaultEnabled })
     }
 
     @Test
