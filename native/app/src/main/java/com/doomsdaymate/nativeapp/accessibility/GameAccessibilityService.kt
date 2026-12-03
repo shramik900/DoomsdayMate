@@ -43,7 +43,14 @@ class GameAccessibilityService : AccessibilityService() {
         context: SafeActionGate.Context,
         onComplete: ((Boolean) -> Unit)? = null
     ) {
-        if (SafeActionGate.evaluate(action, context) != SafeActionGate.Decision.Allow) {
+        // Do not trust a caller's foreground boolean/package: bind the proof to
+        // the package most recently observed by this AccessibilityService.
+        val serviceVerifiedContext = context.copy(
+            gameIsForeground = context.gameIsForeground &&
+                lastForegroundPackage != null &&
+                context.foregroundPackage == lastForegroundPackage
+        )
+        if (SafeActionGate.evaluate(action, serviceVerifiedContext) != SafeActionGate.Decision.Allow) {
             onComplete?.invoke(false)
             return
         }
