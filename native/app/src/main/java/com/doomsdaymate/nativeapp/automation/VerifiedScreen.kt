@@ -17,9 +17,10 @@ data class VerifiedScreen(
         maxAgeMs: Long = DEFAULT_MAX_AGE_MS
     ): Boolean {
         if (packageName.isBlank() || screenId.isBlank()) return false
-        if (confidence < MIN_CONFIDENCE || confidence > 1f) return false
+        // Float comparisons alone do not reject NaN: both NaN < x and NaN > x are false.
+        if (!confidence.isFinite() || confidence !in MIN_CONFIDENCE..1f) return false
         if (capturedAtElapsedMs <= 0L || nowElapsedMs < capturedAtElapsedMs) return false
-        if (nowElapsedMs - capturedAtElapsedMs > maxAgeMs) return false
+        if (maxAgeMs < 0L || nowElapsedMs - capturedAtElapsedMs > maxAgeMs) return false
         return packageName == foregroundPackage
     }
 
