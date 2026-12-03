@@ -32,7 +32,8 @@ object ScreenAnalyzer {
         task.addOnSuccessListener { result ->
             val text = result.text
             Log.d(TAG, "OCR detected ${text.length} characters")
-            onText(text)
+            runCatching { onText(text) }
+                .onFailure { Log.e(TAG, "OCR result callback failed", it) }
         }.addOnFailureListener { error ->
             Log.e(TAG, "OCR failed", error)
         }.addOnCompleteListener {
