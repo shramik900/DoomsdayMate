@@ -6,8 +6,11 @@ import android.graphics.Path
 import android.view.accessibility.AccessibilityEvent
 
 class GameAccessibilityService : AccessibilityService() {
+    private var lastForegroundPackage: String? = null
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         val packageName = event?.packageName?.toString()?.takeIf { it.isNotBlank() } ?: return
+        if (packageName == lastForegroundPackage) return
+        lastForegroundPackage = packageName
         sendBroadcast(
             Intent(ACTION_FOREGROUND_APP)
                 .setPackage(this.packageName)
