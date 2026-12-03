@@ -10,7 +10,7 @@ class GameAccessibilityService : AccessibilityService() {
         val packageName = event?.packageName?.toString()?.takeIf { it.isNotBlank() } ?: return
         sendBroadcast(
             Intent(ACTION_FOREGROUND_APP)
-                .setPackage(packageName = this.packageName)
+                .setPackage(this.packageName)
                 .putExtra(EXTRA_FOREGROUND_PACKAGE, packageName)
         )
     }
