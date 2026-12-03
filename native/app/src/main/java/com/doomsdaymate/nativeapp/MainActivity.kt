@@ -405,46 +405,7 @@ private fun DashboardScreen(
                 }
             )
         }
-        StatusCard("Распознавание экрана", "OpenCV + ML Kit OCR", captureActive)
-        val screenStateLabel = when (screenState) {
-            "LOADING" -> "Идёт загрузка игры — действия заблокированы"
-            "HOME_CANDIDATE" -> "Похоже на главный экран — требуется визуальная проверка"
-            else -> "Экран пока не определён"
-        }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Состояние игры", style = MaterialTheme.typography.titleMedium)
-                Text(screenStateLabel, color = if (screenState == "LOADING") Color(0xFFB26A00) else Color.Gray)
-            }
-        }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Что распознано на экране", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    recognizedText.ifBlank { "Запусти захват экрана и открой игру. Распознанный текст появится здесь." },
-                    color = if (recognizedText.isBlank()) Color.Gray else MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        }
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Активное приложение", style = MaterialTheme.typography.titleMedium)
-                val activeLabel = installedGames.firstOrNull { it.packageName == foregroundPackage }?.label
-                Text(
-                    if (activeLabel != null) activeLabel + " (" + foregroundPackage + ")" else foregroundPackage,
-                    color = Color.Gray,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
-        StatusCard("Управление касаниями", "Android Accessibility Service", accessibilityActive)
-        Button(onClick = onCapture, modifier = Modifier.fillMaxWidth()) {
-            Text("Разрешить захват экрана")
-        }
-        OutlinedButton(onClick = onAccessibility, modifier = Modifier.fillMaxWidth()) {
-            Text("Включить управление касаниями")
-        }
+
         Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
             Text("Игровые направления", style = MaterialTheme.typography.titleLarge)
             TextButton(onClick = onOpenTasks) { Text("Все задачи") }
