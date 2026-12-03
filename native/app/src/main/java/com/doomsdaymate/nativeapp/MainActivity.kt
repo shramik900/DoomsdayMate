@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
     private var notes by mutableStateOf(listOf<String>())
     private var recognizedText by mutableStateOf("")
     private var screenState by mutableStateOf("UNKNOWN")
+    private var foregroundPackage by mutableStateOf("Неизвестно")
     private var ocrReceiverRegistered = false
     private var installedGames by mutableStateOf(listOf<GameApp>())
     private var showGamePicker by mutableStateOf(false)
@@ -77,9 +78,15 @@ class MainActivity : ComponentActivity() {
 
     private val ocrReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == ScreenCaptureService.ACTION_OCR_RESULT) {
-                intent.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT)?.let { recognizedText = it }
-                intent.getStringExtra(ScreenCaptureService.EXTRA_SCREEN_STATE)?.let { screenState = it }
+            when (intent?.action) {
+                ScreenCaptureService.ACTION_OCR_RESULT -> {
+                    intent.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT)?.let { recognizedText = it }
+                    intent.getStringExtra(ScreenCaptureService.EXTRA_SCREEN_STATE)?.let { screenState = it }
+                }
+                GameAccessibilityService.ACTION_FOREGROUND_APP -> {
+                    foregroundPackage = intent.getStringExtra(GameAccessibilityService.EXTRA_FOREGROUND_PACKAGE)
+                        ?: "Неизвестно"
+                }
             }
         }
     }
@@ -176,6 +183,7 @@ class MainActivity : ComponentActivity() {
                                 accessibilityActive = accessibilityActive,
                                 recognizedText = recognizedText,
                                 screenState = screenState,
+                                foregroundPackage = foregroundPackage,
                                 installedGames = installedGames,
                                 showGamePicker = showGamePicker,
                                 launchMessage = launchMessage,
@@ -256,7 +264,10 @@ class MainActivity : ComponentActivity() {
             ContextCompat.registerReceiver(
                 this,
                 ocrReceiver,
-                IntentFilter(ScreenCaptureService.ACTION_OCR_RESULT),
+                IntentFilter().apply {
+                    addAction(ScreenCaptureService.ACTION_OCR_RESULT)
+                    addAction(GameAccessibilityService.ACTION_FOREGROUND_APP)
+                },
                 ContextCompat.RECEIVER_NOT_EXPORTED
             )
             ocrReceiverRegistered = true
@@ -292,6 +303,7 @@ private fun DashboardScreen(
     accessibilityActive: Boolean,
     recognizedText: String,
     screenState: String,
+    foregroundPackage: String,
     installedGames: List<GameApp>,
     showGamePicker: Boolean,
     launchMessage: String,
@@ -378,6 +390,12 @@ private fun DashboardScreen(
                     color = if (recognizedText.isBlank()) Color.Gray else MaterialTheme.colorScheme.onSurface,
                     style = MaterialTheme.typography.bodyMedium
                 )
+            }
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Активное приложение", style = MaterialTheme.typography.titleMedium)
+                Text(foregroundPackage, color = Color.Gray, style = MaterialTheme.typography.bodySmall)
             }
         }
         StatusCard("Управление касаниями", "Android Accessibility Service", accessibilityActive)
