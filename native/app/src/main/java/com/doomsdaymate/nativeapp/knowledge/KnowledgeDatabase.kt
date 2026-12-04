@@ -65,6 +65,10 @@ interface KnowledgeDao {
     suspend fun latestRevision(claimId: String): Int
     @Query("SELECT * FROM knowledge_claim_revisions WHERE claimId = :claimId ORDER BY revision DESC")
     suspend fun claimHistory(claimId: String): List<KnowledgeClaimRevisionEntity>
+    @Query("SELECT * FROM knowledge_claim_revisions WHERE claimId = :claimId ORDER BY revision DESC LIMIT 1")
+    suspend fun latestClaim(claimId: String): KnowledgeClaimRevisionEntity?
+    @Query("SELECT * FROM claim_source_links WHERE claimRowId = :rowId")
+    suspend fun sourcesForClaimRow(rowId: Long): List<ClaimSourceLinkEntity>
     @Query("SELECT * FROM knowledge_sources WHERE id = :sourceId")
     suspend fun source(sourceId: String): KnowledgeSourceEntity?
     @Query("SELECT * FROM knowledge_audit_log ORDER BY occurredAtEpochMs DESC")
@@ -155,6 +159,33 @@ class KnowledgeRepository(private val database: KnowledgeDatabase) {
             KnowledgeImportResult.Imported(batchId, revisions)
         }
     }
+
+    suspend fun reviseClaimStatus(claimId: String, status: ClaimStatus, notes: String): Boolean =
+        database.withTransaction {
+            val previous = dao.latestClaim(claimId) ?: return@withTransaction false
+            val now = Instant.now().toEpochMilli()
+            val nextRevision = previous.copy(
+                rowId = 0,
+                revision = previous.revision + 1,
+                status = status.name,
+                notes = notes,
+                checkedAtEpochMs = now,
+                createdAtEpochMs = now
+            )
+            val newRowId = dao.insertClaimRevision(nextRevision)
+            val links = dao.sourcesForClaimRow(previous.rowId)
+            if (links.isNotEmpty()) {
+                dao.insertClaimSourceLinks(links.map { ClaimSourceLinkEntity(newRowId, it.sourceId) })
+            }
+            dao.insertAudit(KnowledgeAuditEntity(
+                entityType = "CLAIM",
+                entityId = claimId,
+                action = "STATUS_REVIEWED",
+                details = "from=" + previous.status + "; to=" + status.name + "; revision=" + nextRevision.revision + "; notes=" + notes,
+                occurredAtEpochMs = now
+            ))
+            true
+        }
 
     suspend fun claimHistory(claimId: String) = dao.claimHistory(claimId)
     suspend fun auditHistory() = dao.auditHistory()
