@@ -1,11 +1,15 @@
 package com.doomsdaymate.nativeapp.overlay
 
 import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
 import android.os.IBinder
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -13,18 +17,45 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
+import com.doomsdaymate.nativeapp.capture.ScreenCaptureService
 
 class DlsMateOverlayService : Service() {
     private lateinit var windowManager: WindowManager
     private var bubble: TextView? = null
     private var panel: LinearLayout? = null
     private var panelParams: WindowManager.LayoutParams? = null
+    private var recognitionStateView: TextView? = null
+    private var recognitionTextView: TextView? = null
+    private var latestRecognitionState: String = "UNKNOWN"
+    private var latestRecognizedText: String = ""
+    private var receiverRegistered = false
+
+    private val recognitionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action != ScreenCaptureService.ACTION_OCR_RESULT) return
+            intent.getStringExtra(ScreenCaptureService.EXTRA_SCREEN_STATE)?.let {
+                latestRecognitionState = it
+            }
+            intent.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT)?.let {
+                latestRecognizedText = it
+            }
+            refreshRecognitionViews()
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        ContextCompat.registerReceiver(
+            this,
+            recognitionReceiver,
+            IntentFilter(ScreenCaptureService.ACTION_OCR_RESULT),
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        receiverRegistered = true
         showBubble()
     }
 
@@ -83,16 +114,23 @@ class DlsMateOverlayService : Service() {
             })
         }
         bubble = view
-        runCatching { windowManager.addView(view, params(dp(58), dp(58)))
-            getSharedPreferences("doomsdaymate_overlay", MODE_PRIVATE).edit().putBoolean("running", true).apply()
+        runCatching {
+            windowManager.addView(view, params(dp(58), dp(58)))
+            getSharedPreferences("doomsdaymate_overlay", MODE_PRIVATE).edit()
+                .putBoolean("running", true).apply()
+        }.onFailure {
+            bubble = null
+            Toast.makeText(this, "Не удалось показать DLSMate", Toast.LENGTH_LONG).show()
+            stopSelf()
         }
-            .onFailure { bubble = null; Toast.makeText(this, "Не удалось показать DLSMate", Toast.LENGTH_LONG).show(); stopSelf() }
     }
 
     private fun togglePanel() {
         if (panel != null) {
             runCatching { windowManager.removeView(panel) }
             panel = null
+            recognitionStateView = null
+            recognitionTextView = null
             return
         }
         val card = LinearLayout(this).apply {
@@ -111,11 +149,25 @@ class DlsMateOverlayService : Service() {
             setTextColor(Color.rgb(20, 55, 100))
         })
         card.addView(TextView(this).apply {
-            text = "Помощник запущен. Распознавание игрового экрана подключим следующим этапом."
-            textSize = 14f
-            setTextColor(Color.DKGRAY)
-            setPadding(0, dp(8), 0, dp(12))
+            text = "Анализ игрового экрана"
+            textSize = 13f
+            setTextColor(Color.GRAY)
+            setPadding(0, dp(8), 0, dp(3))
         })
+        recognitionStateView = TextView(this).apply {
+            textSize = 15f
+            setTextColor(Color.rgb(20, 105, 70))
+            setPadding(0, dp(3), 0, dp(8))
+        }
+        card.addView(recognitionStateView)
+        recognitionTextView = TextView(this).apply {
+            textSize = 13f
+            setTextColor(Color.DKGRAY)
+            maxLines = 6
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, 0, 0, dp(10))
+        }
+        card.addView(recognitionTextView)
         card.addView(TextView(this).apply {
             text = "Скрыть окно"
             textSize = 15f
@@ -131,18 +183,45 @@ class DlsMateOverlayService : Service() {
             setOnClickListener { stopSelf() }
         })
         panel = card
-        panelParams = params(dp(260), WindowManager.LayoutParams.WRAP_CONTENT).apply {
+        panelParams = params(dp(280), WindowManager.LayoutParams.WRAP_CONTENT).apply {
             x = dp(12); y = dp(250)
         }
-        runCatching { windowManager.addView(card, panelParams) }
-            .onFailure { panel = null }
+        runCatching {
+            windowManager.addView(card, panelParams)
+            refreshRecognitionViews()
+        }.onFailure {
+            panel = null
+            recognitionStateView = null
+            recognitionTextView = null
+        }
+    }
+
+    private fun refreshRecognitionViews() {
+        recognitionStateView?.text = when (latestRecognitionState) {
+            "LOADING" -> "Состояние: похоже, идёт загрузка"
+            "HOME_CANDIDATE" -> "Состояние: возможно, главный экран (предварительно)"
+            else -> "Состояние: экран пока не распознан"
+        }
+        recognitionTextView?.text = if (latestRecognizedText.isBlank()) {
+            "Ожидаю текст с экрана. Включите захват экрана в основном приложении."
+        } else {
+            "Распознанный текст:\n" + latestRecognizedText.take(700)
+        }
     }
 
     override fun onDestroy() {
+        if (receiverRegistered) {
+            runCatching { unregisterReceiver(recognitionReceiver) }
+            receiverRegistered = false
+        }
         bubble?.let { runCatching { windowManager.removeView(it) } }
         panel?.let { runCatching { windowManager.removeView(it) } }
-        bubble = null; panel = null
-        getSharedPreferences("doomsdaymate_overlay", MODE_PRIVATE).edit().putBoolean("running", false).apply()
+        bubble = null
+        panel = null
+        recognitionStateView = null
+        recognitionTextView = null
+        getSharedPreferences("doomsdaymate_overlay", MODE_PRIVATE).edit()
+            .putBoolean("running", false).apply()
         super.onDestroy()
     }
 
