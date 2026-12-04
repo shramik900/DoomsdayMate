@@ -86,6 +86,13 @@ object KnowledgeFileImporter {
         return KnowledgeImportPackage(source, sourceVersion, fingerprint, claims, conflicts)
     }
 
+    /** Stable identity makes repeated CSV imports idempotent in the Android picker. */
+    fun csvSourceIdFor(url: String, publisher: String): String {
+        require(url.trim().startsWith("https://")) { "Разрешены только HTTPS-ссылки" }
+        require(publisher.isNotBlank()) { "Не указан издатель" }
+        return "csv-" + sha256("${url.trim()}|${publisher.trim()}").take(32)
+    }
+
     fun parseCsv(content: String, source: KnowledgeSource, sourceVersion: String): KnowledgeImportPackage {
         require(content.toByteArray(StandardCharsets.UTF_8).size <= MAX_FILE_BYTES) { "Файл превышает лимит 1 МБ" }
         require(source.url.startsWith("https://")) { "Разрешены только HTTPS-ссылки" }
@@ -119,14 +126,25 @@ object KnowledgeFileImporter {
         var row = mutableListOf<String>()
         val cell = StringBuilder()
         var quoted = false
+        var afterQuote = false
         var i = 0
         while (i < content.length) {
             val c = content[i]
             when {
                 quoted && c == '"' && i + 1 < content.length && content[i + 1] == '"' -> { cell.append('"'); i++ }
-                c == '"' && !quoted && cell.isEmpty() -> quoted = true
-                c == '"' && !quoted -> error("Кавычка внутри некавыченного поля CSV")
-                c == '"' && quoted -> quoted = false
+                quoted && c == '"' -> { quoted = false; afterQuote = true }
+                afterQuote && c == ',' -> {
+                    row.add(cell.toString()); cell.setLength(0); afterQuote = false
+                }
+                afterQuote && (c == '\n' || c == '\r') -> {
+                    row.add(cell.toString()); cell.setLength(0); afterQuote = false
+                    if (row.any { it.isNotEmpty() }) rows.add(row)
+                    row = mutableListOf()
+                    if (c == '\r' && i + 1 < content.length && content[i + 1] == '\n') i++
+                }
+                afterQuote -> error("После закрывающей кавычки CSV допускается только разделитель или конец строки")
+                c == '"' && cell.isEmpty() -> quoted = true
+                c == '"' -> error("Кавычка внутри некавыченного поля CSV")
                 !quoted && c == ',' -> { row.add(cell.toString()); cell.setLength(0) }
                 !quoted && (c == '\n' || c == '\r') -> {
                     row.add(cell.toString()); cell.setLength(0)
