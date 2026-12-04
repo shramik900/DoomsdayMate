@@ -29,6 +29,7 @@ class DlsMateOverlayService : Service() {
     private var recognitionTextView: TextView? = null
     private var latestRecognitionState: String = "UNKNOWN"
     private var latestRecognizedText: String = ""
+    private var latestButtonCandidates: String = ""
     private var receiverRegistered = false
 
     private val recognitionReceiver = object : BroadcastReceiver() {
@@ -39,6 +40,9 @@ class DlsMateOverlayService : Service() {
             }
             intent.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT)?.let {
                 latestRecognizedText = it
+            }
+            intent.getStringExtra(ScreenCaptureService.EXTRA_BUTTON_CANDIDATES)?.let {
+                latestButtonCandidates = it
             }
             refreshRecognitionViews()
         }
@@ -202,11 +206,23 @@ class DlsMateOverlayService : Service() {
             "HOME_CANDIDATE" -> "Состояние: возможно, главный экран (предварительно)"
             else -> "Состояние: экран пока не распознан"
         }
-        recognitionTextView?.text = if (latestRecognizedText.isBlank()) {
+        val buttonSummary = latestButtonCandidates
+            .split('\\n')
+            .filter { it.isNotBlank() }
+            .take(5)
+            .joinToString("\\n") { row ->
+                val parts = row.split('|')
+                if (parts.size == 3) "Кнопка-кандидат: ${parts[0]} (x=${parts[1]}, y=${parts[2]})"
+                else "Кандидат: $row"
+            }
+        val textSummary = if (latestRecognizedText.isBlank()) {
             "Ожидаю текст с экрана. Включите захват экрана в основном приложении."
         } else {
-            "Распознанный текст:\n" + latestRecognizedText.take(700)
+            "Распознанный текст:\\n" + latestRecognizedText.take(500)
         }
+        recognitionTextView?.text = listOf(textSummary, buttonSummary)
+            .filter { it.isNotBlank() }
+            .joinToString("\\n\\n")
     }
 
     override fun onDestroy() {
