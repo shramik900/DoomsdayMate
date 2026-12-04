@@ -29,11 +29,10 @@ android {
 }
 
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
-    // Use pre-fetched Robolectric Android runtime jars in CI when provided.
-    val robolectricDependencyDir = System.getenv("ROBOLECTRIC_DEPENDENCY_DIR")
-    if (!robolectricDependencyDir.isNullOrBlank()) {
-        systemProperty("robolectric.dependency.dir", robolectricDependencyDir)
-    }
+    // Let Robolectric resolve its exact SDK runtime from Maven Central.
+    // Setting robolectric.dependency.dir forces LocalDependencyResolver and
+    // fails when even one requested SDK jar is absent from that directory.
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
 }
 
 dependencies {
