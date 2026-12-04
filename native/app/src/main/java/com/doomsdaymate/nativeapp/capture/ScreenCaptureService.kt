@@ -130,7 +130,7 @@ class ScreenCaptureService : Service() {
                             val candidates = com.doomsdaymate.nativeapp.vision.ButtonCandidateDetector.detect(
                                 regions, frame.width, frame.height
                             )
-                            val encoded = candidates.joinToString("\\n") {
+                            val encoded = candidates.joinToString("\n") {
                                 "${it.label}|${it.centerX}|${it.centerY}"
                             }
                             sendBroadcast(
