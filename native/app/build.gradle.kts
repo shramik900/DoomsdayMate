@@ -25,6 +25,18 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+
+    testOptions {
+        unitTests.all {
+            // In CI, Robolectric uses Android runtime jars downloaded with
+            // retries before Gradle tests start. Local builds keep the default
+            // Maven resolver unless this environment variable is provided.
+            val robolectricDependencyDir = System.getenv("ROBOLECTRIC_DEPENDENCY_DIR")
+            if (!robolectricDependencyDir.isNullOrBlank()) {
+                systemProperty("robolectric.dependency.dir", robolectricDependencyDir)
+            }
+        }
+    }
 }
 
 dependencies {
