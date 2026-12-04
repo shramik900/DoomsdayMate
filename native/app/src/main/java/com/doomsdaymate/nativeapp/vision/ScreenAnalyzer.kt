@@ -47,9 +47,11 @@ object ScreenAnalyzer {
             Log.d(TAG, "OCR detected ${text.length} characters")
             runCatching { onText(text) }
                 .onFailure { Log.e(TAG, "OCR result callback failed", it) }
-            val regions = result.textBlocks.mapNotNull { block ->
-                val bounds = block.boundingBox ?: return@mapNotNull null
-                DetectedTextRegion(block.text, bounds.left, bounds.top, bounds.right, bounds.bottom)
+            val regions = result.textBlocks.flatMap { block ->
+                block.lines.mapNotNull { line ->
+                    val bounds = line.boundingBox ?: return@mapNotNull null
+                    DetectedTextRegion(line.text, bounds.left, bounds.top, bounds.right, bounds.bottom)
+                }
             }
             runCatching { onRegions(regions) }
                 .onFailure { Log.e(TAG, "OCR region callback failed", it) }
