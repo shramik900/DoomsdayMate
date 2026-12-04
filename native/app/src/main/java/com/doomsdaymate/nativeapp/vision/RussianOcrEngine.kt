@@ -37,7 +37,7 @@ object RussianOcrEngine {
                 } else {
                     api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
                     api.setImage(bitmap)
-                    api.UTF8Text.orEmpty().trim()
+                    api.getUTF8Text().orEmpty().trim()
                 }
             } finally {
                 api.recycle()
