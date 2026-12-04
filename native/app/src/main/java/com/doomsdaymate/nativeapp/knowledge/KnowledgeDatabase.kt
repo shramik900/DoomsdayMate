@@ -71,6 +71,8 @@ interface KnowledgeDao {
     suspend fun sourcesForClaimRow(rowId: Long): List<ClaimSourceLinkEntity>
     @Query("SELECT * FROM knowledge_sources WHERE id = :sourceId")
     suspend fun source(sourceId: String): KnowledgeSourceEntity?
+    @Query("UPDATE claim_conflicts SET status = :status, resolution = :resolution, resolvedAtEpochMs = :resolvedAt WHERE id = :conflictId")
+    suspend fun updateConflictResolution(conflictId: String, status: String, resolution: String, resolvedAt: Long): Int
     @Query("SELECT * FROM knowledge_audit_log ORDER BY occurredAtEpochMs DESC")
     suspend fun auditHistory(): List<KnowledgeAuditEntity>
     @Query("SELECT * FROM source_import_batches ORDER BY importedAtEpochMs DESC")
@@ -185,6 +187,23 @@ class KnowledgeRepository(private val database: KnowledgeDatabase) {
                 occurredAtEpochMs = now
             ))
             true
+        }
+
+    suspend fun resolveConflict(conflictId: String, resolution: String): Boolean =
+        database.withTransaction {
+            require(resolution.isNotBlank())
+            val now = Instant.now().toEpochMilli()
+            val changed = dao.updateConflictResolution(conflictId, ConflictStatus.RESOLVED.name, resolution, now)
+            if (changed == 1) {
+                dao.insertAudit(KnowledgeAuditEntity(
+                    entityType = "CONFLICT",
+                    entityId = conflictId,
+                    action = "RESOLVED",
+                    details = resolution,
+                    occurredAtEpochMs = now
+                ))
+            }
+            changed == 1
         }
 
     suspend fun claimHistory(claimId: String) = dao.claimHistory(claimId)
