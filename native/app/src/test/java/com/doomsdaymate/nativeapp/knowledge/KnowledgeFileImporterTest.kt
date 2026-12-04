@@ -58,7 +58,7 @@ class KnowledgeFileImporterTest {
     @Test(expected = IllegalArgumentException::class)
     fun csvRejectsCharactersAfterClosingQuote() {
         val csv = "id,subject,predicate,value,gameVersion,language,publishedAt,checkedAt,notes\n" +
-            "claim-1,\\"Hero\\"oops,power,10,1.2,en,,2026-12-04T00:00:00Z,note\n"
+            "claim-1,\"Hero\"oops,power,10,1.2,en,,2026-12-04T00:00:00Z,note\n"
         KnowledgeFileImporter.parseCsv(csv, source, "csv-v1")
     }
 
