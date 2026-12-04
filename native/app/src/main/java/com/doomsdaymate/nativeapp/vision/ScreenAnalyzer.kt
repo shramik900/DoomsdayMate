@@ -103,9 +103,9 @@ object ScreenAnalyzer {
             if (result.empty()) return emptyList()
 
             val matches = mutableListOf<Match>()
-            repeat(maxMatches) {
+            for (index in 0 until maxMatches) {
                 val best = Core.minMaxLoc(result)
-                if (!TemplateMatchScore.isAccepted(best.maxVal, threshold)) return@repeat
+                if (!TemplateMatchScore.isAccepted(best.maxVal, threshold)) break
                 val left = best.maxLoc.x.toInt().coerceIn(0, screen.width - template.width)
                 val top = best.maxLoc.y.toInt().coerceIn(0, screen.height - template.height)
                 matches += Match(
