@@ -210,7 +210,7 @@ class DlsMateOverlayService : Service() {
             .split('\n')
             .filter { it.isNotBlank() }
             .take(5)
-            .joinToString("\\n") { row ->
+            .joinToString("\n") { row ->
                 val parts = row.split('|')
                 if (parts.size == 3) "Кнопка-кандидат: ${parts[0]} (x=${parts[1]}, y=${parts[2]})"
                 else "Кандидат: $row"
