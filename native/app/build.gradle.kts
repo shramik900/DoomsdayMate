@@ -35,6 +35,25 @@ tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
 }
 
+val russianTessdata = layout.projectDirectory.file("src/main/assets/tessdata/rus.traineddata")
+val downloadRussianTessdata by tasks.registering {
+    outputs.file(russianTessdata)
+    doLast {
+        val target = russianTessdata.asFile
+        if (!target.exists() || target.length() < 1_000_000L) {
+            target.parentFile.mkdirs()
+            val temporary = File(target.parentFile, "rus.traineddata.download")
+            java.net.URL("https://github.com/tesseract-ocr/tessdata_fast/raw/refs/heads/main/rus.traineddata").openStream().use { input ->
+                temporary.outputStream().use { output -> input.copyTo(output) }
+            }
+            require(temporary.length() > 1_000_000L) { "Russian Tesseract model download is incomplete" }
+            if (target.exists()) target.delete()
+            check(temporary.renameTo(target)) { "Could not install Russian Tesseract model" }
+        }
+    }
+}
+tasks.named("preBuild").configure { dependsOn(downloadRussianTessdata) }
+
 dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.room:room-runtime:2.6.1")
@@ -56,6 +75,7 @@ dependencies {
 
     implementation("org.opencv:opencv:4.10.0")
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.8.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("androidx.room:room-testing:2.6.1")
     testImplementation("org.robolectric:robolectric:4.14.1")
