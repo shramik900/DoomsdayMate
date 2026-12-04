@@ -61,7 +61,9 @@ import com.doomsdaymate.nativeapp.knowledge.KnowledgeImportResult
 import com.doomsdaymate.nativeapp.knowledge.KnowledgeRepository
 import com.doomsdaymate.nativeapp.knowledge.KnowledgeSource
 import com.doomsdaymate.nativeapp.knowledge.SourceType
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.util.UUID
 import com.doomsdaymate.nativeapp.accessibility.GameAccessibilityService
@@ -110,14 +112,16 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch {
                 importMessage = "Проверяю файл и сохраняю данные…"
                 try {
-                    val repository = KnowledgeRepository(KnowledgeDatabase.get(this@MainActivity))
-                    val stream = contentResolver.openInputStream(uri) ?: error("Не удалось открыть выбранный файл")
-                    val result = stream.use { input ->
-                        if (pendingImportFormat == "json") {
-                            repository.importJsonFile(input)
-                        } else {
-                            val source = pendingCsvSource ?: error("Не заданы сведения об источнике CSV")
-                            repository.importCsvFile(input, source, pendingCsvVersion)
+                    val result = withContext(Dispatchers.IO) {
+                        val repository = KnowledgeRepository(KnowledgeDatabase.get(this@MainActivity))
+                        val stream = contentResolver.openInputStream(uri) ?: error("Не удалось открыть выбранный файл")
+                        stream.use { input ->
+                            if (pendingImportFormat == "json") {
+                                repository.importJsonFile(input)
+                            } else {
+                                val source = pendingCsvSource ?: error("Не заданы сведения об источнике CSV")
+                                repository.importCsvFile(input, source, pendingCsvVersion)
+                            }
                         }
                     }
                     importMessage = when (result) {
