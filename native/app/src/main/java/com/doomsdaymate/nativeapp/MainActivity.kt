@@ -268,6 +268,16 @@ class MainActivity : ComponentActivity() {
                     containerColor = Color(0xFFF5F7FC)
                 ) { padding ->
                     Column(Modifier.fillMaxSize().padding(padding)) {
+                        SetupStatusBanner(
+                            overlayPermissionGranted = overlayActive,
+                            accessibilityGranted = accessibilityActive,
+                            onOverlayPermission = {
+                                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                            },
+                            onAccessibilityPermission = {
+                                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                            }
+                        )
                         when (selectedTab) {
                             0 -> DashboardScreen(
                                 completed = completedTaskIds.size,
@@ -438,6 +448,42 @@ class MainActivity : ComponentActivity() {
         ).orEmpty()
         val component = ComponentName(this, GameAccessibilityService::class.java).flattenToString()
         accessibilityActive = enabled.split(':').any { it.equals(component, ignoreCase = true) }
+    }
+}
+
+@Composable
+private fun SetupStatusBanner(
+    overlayPermissionGranted: Boolean,
+    accessibilityGranted: Boolean,
+    onOverlayPermission: () -> Unit,
+    onAccessibilityPermission: () -> Unit
+) {
+    val missing = buildList {
+        if (!overlayPermissionGranted) add("Поверх других приложений")
+        if (!accessibilityGranted) add("Специальные возможности")
+    }
+    if (missing.isEmpty()) return
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFE8E8))
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text("DLSMate не активирован полностью", color = Color(0xFFB3261E), style = MaterialTheme.typography.titleSmall)
+            Text("Необходимо включить разрешения:", color = Color(0xFF7A2520), style = MaterialTheme.typography.bodySmall)
+            if (!overlayPermissionGranted) {
+                TextButton(onClick = onOverlayPermission) {
+                    Text("● Разрешить показ поверх игры", color = Color(0xFFB3261E))
+                }
+            }
+            if (!accessibilityGranted) {
+                TextButton(onClick = onAccessibilityPermission) {
+                    Text("● Включить специальные возможности", color = Color(0xFFB3261E))
+                }
+            }
+        }
     }
 }
 
