@@ -125,6 +125,7 @@ object KnowledgeFileImporter {
             when {
                 quoted && c == '"' && i + 1 < content.length && content[i + 1] == '"' -> { cell.append('"'); i++ }
                 c == '"' && !quoted && cell.isEmpty() -> quoted = true
+                c == '"' && !quoted -> error("Кавычка внутри некавыченного поля CSV")
                 c == '"' && quoted -> quoted = false
                 !quoted && c == ',' -> { row.add(cell.toString()); cell.setLength(0) }
                 !quoted && (c == '\n' || c == '\r') -> {
