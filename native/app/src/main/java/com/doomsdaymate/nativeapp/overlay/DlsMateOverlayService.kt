@@ -222,7 +222,7 @@ class DlsMateOverlayService : Service() {
         }
         recognitionTextView?.text = listOf(textSummary, buttonSummary)
             .filter { it.isNotBlank() }
-            .joinToString("\\n\\n")
+            .joinToString("\n\n")
     }
 
     override fun onDestroy() {
