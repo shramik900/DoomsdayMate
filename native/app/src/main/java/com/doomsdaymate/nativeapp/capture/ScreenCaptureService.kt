@@ -97,7 +97,8 @@ class ScreenCaptureService : Service() {
                     val frame = Bitmap.createBitmap(padded, 0, 0, image.width, image.height)
                     padded.recycle()
                     ScreenAnalyzer.analyze(
-                        frame,
+                        context = this,
+                        bitmap = frame,
                         onText = { recognized ->
                             val normalized = recognized.trim()
                             if (normalized.isNotEmpty()) {
