@@ -111,6 +111,8 @@ class KnowledgeRepository(private val database: KnowledgeDatabase) {
 
     suspend fun importPackage(input: KnowledgeImportPackage): KnowledgeImportResult {
         require(input.sourceVersion.isNotBlank() && input.contentFingerprint.isNotBlank())
+        require(input.source.url.startsWith("https://")) { "Only HTTPS source URLs are accepted" }
+        require(input.claims.map { it.id }.distinct().size == input.claims.size) { "Duplicate claim IDs in import package" }
         require(input.claims.all { input.source.id in it.sourceIds }) { "Every imported claim must cite the package source" }
         require(input.conflicts.all { conflict -> conflict.claimIds.all { id -> input.claims.any { it.id == id } } }) {
             "Imported conflicts may reference only claims in this package"
@@ -124,7 +126,8 @@ class KnowledgeRepository(private val database: KnowledgeDatabase) {
             dao.insertSource(input.source.toEntity())
             val storedSource = dao.source(input.source.id) ?: error("Source could not be persisted")
             val batchId = input.source.id + ":" + input.sourceVersion
-            val fingerprint = sha256(input.contentFingerprint)
+            val fingerprint = input.contentFingerprint.takeIf { it.matches(Regex("[a-fA-F0-9]{64}")) }?.lowercase()
+                ?: sha256(input.contentFingerprint)
             val batch = SourceImportBatchEntity(
                 batchId, storedSource.id, input.sourceVersion, fingerprint, now, input.claims.size, "IMPORTED"
             )
@@ -133,7 +136,7 @@ class KnowledgeRepository(private val database: KnowledgeDatabase) {
             var revisions = 0
             input.claims.forEach { claim ->
                 val revision = dao.latestRevision(claim.id) + 1
-                val rowId = dao.insertClaimRevision(claim.toRevisionEntity(revision, now))
+                val rowId = dao.insertClaimRevision(claim.copy(status = ClaimStatus.UNREVIEWED).toRevisionEntity(revision, now))
                 dao.insertClaimSourceLinks(claim.sourceIds.map { ClaimSourceLinkEntity(rowId, it) })
                 dao.insertAudit(KnowledgeAuditEntity(
                     entityType = "CLAIM", entityId = claim.id,
