@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "source": {
+    "id": "example-source",
+    "title": "Example source — replace with a real source",
+    "url": "https://example.org/replace-with-real-source",
+    "publisher": "Example publisher",
+    "language": "en",
+    "sourceType": "OTHER",
+    "publishedAt": null,
+    "accessedAt": "2026-12-04T00:00:00Z",
+    "evidenceGroup": "example-source-group"
+  },
+  "sourceVersion": "example-1",
+  "claims": [
+    {
+      "id": "example-claim-001",
+      "subject": "Example subject",
+      "predicate": "example property",
+      "value": "Replace with a value copied from the cited source",
+      "gameVersion": "Replace with the exact game version",
+      "language": "en",
+      "publishedAt": null,
+      "checkedAt": "2026-12-04T00:00:00Z",
+      "notes": "Illustrative template only; not a verified game fact."
+    }
+  ],
+  "conflicts": []
+}
