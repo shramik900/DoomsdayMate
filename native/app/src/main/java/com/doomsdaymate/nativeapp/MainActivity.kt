@@ -568,6 +568,18 @@ private fun DashboardScreen(
                 Text("Диагностика экрана", style = MaterialTheme.typography.titleMedium)
                 Text(screenDescription, color = if (screenState == "HOME_CANDIDATE") Color(0xFF946200) else Color.Gray)
                 Text("Захват экрана: ${if (captureActive) "включён" else "выключен"}")
+                if (captureActive) {
+                    Text("Захват активен. Перейдите в игру — OCR будет анализировать видимый экран.")
+                } else {
+                    Button(onClick = onCapture, modifier = Modifier.fillMaxWidth()) {
+                        Text("Разрешить захват экрана для OCR")
+                    }
+                    Text(
+                        "Android покажет системный запрос на запись/трансляцию экрана. Подтвердите его, затем вернитесь в игру.",
+                        color = Color.Gray,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
                 Text("Активное приложение: $foregroundPackage", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
                 Text("OCR — только подсказка. Сам по себе он не разрешает управление игрой.",
                     color = Color.Gray, style = MaterialTheme.typography.bodySmall)
