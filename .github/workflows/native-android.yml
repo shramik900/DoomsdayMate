@@ -16,7 +16,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      ROBOLECTRIC_DEPENDENCY_DIR: ${{ runner.temp }}/robolectric-deps
+      ROBOLECTRIC_DEPENDENCY_DIR: ${{ github.workspace }}/.robolectric-deps
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
       - name: Cache Robolectric Android runtimes
         uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}/robolectric-deps
+          path: ${{ github.workspace }}/.robolectric-deps
           key: robolectric-4.14.1-android-14-15-v1
 
       - name: Prefetch Robolectric Android runtimes
@@ -74,8 +74,6 @@ jobs:
             return 1
           }
 
-          # Robolectric 4.14.1 uses these pre-instrumented Android runtimes
-          # for API 34 and API 35 tests.
           fetch_robolectric_runtime "14-robolectric-10818077-i7"
           fetch_robolectric_runtime "15-robolectric-12650502-i7"
 
