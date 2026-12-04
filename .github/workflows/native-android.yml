@@ -15,6 +15,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ROBOLECTRIC_DEPENDENCY_DIR: ${{ runner.temp }}/robolectric-deps
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,6 +36,48 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+
+      - name: Cache Robolectric Android runtimes
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/robolectric-deps
+          key: robolectric-4.14.1-android-14-15-v1
+
+      - name: Prefetch Robolectric Android runtimes
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$ROBOLECTRIC_DEPENDENCY_DIR"
+
+          fetch_robolectric_runtime() {
+            local version="$1"
+            local filename="android-all-instrumented-${version}.jar"
+            local url="https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/${version}/${filename}"
+            local target="$ROBOLECTRIC_DEPENDENCY_DIR/${filename}"
+
+            if [[ -s "$target" ]]; then
+              echo "Using cached ${filename}"
+              return 0
+            fi
+
+            for attempt in 1 2 3 4 5 6; do
+              echo "Downloading ${filename} (attempt ${attempt}/6)"
+              if curl --fail --location --retry 2 --connect-timeout 30 --max-time 300 "$url" --output "${target}.part"; then
+                mv "${target}.part" "$target"
+                return 0
+              fi
+              rm -f "${target}.part"
+              sleep $((attempt * 5))
+            done
+
+            echo "Could not download Robolectric runtime: ${url}" >&2
+            return 1
+          }
+
+          # Robolectric 4.14.1 uses these pre-instrumented Android runtimes
+          # for API 34 and API 35 tests.
+          fetch_robolectric_runtime "14-robolectric-10818077-i7"
+          fetch_robolectric_runtime "15-robolectric-12650502-i7"
 
       - name: Build and run unit tests
         run: gradle -p native clean testDebugUnitTest assembleDebug
