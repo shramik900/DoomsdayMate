@@ -55,6 +55,17 @@ class KnowledgeRepositoryTest {
         assertEquals(1, repository.importHistory().size)
     }
 
+
+    @Test fun sameSourceVersionWithDifferentContentIsRejected() = runBlocking {
+        repository.importPackage(packageFor("source-v1"))
+        try {
+            repository.importPackage(packageFor("source-v1").copy(contentFingerprint = "b".repeat(64)))
+            fail("Expected source-version collision to be rejected")
+        } catch (_: IllegalStateException) { }
+        assertEquals(1, repository.claimHistory("claim-a").size)
+        assertEquals(1, repository.importHistory().size)
+    }
+
     @Test fun laterImportAndStatusReviewPreserveEveryRevision() = runBlocking {
         repository.importPackage(packageFor("source-v1"))
         repository.importPackage(packageFor("source-v2"))
