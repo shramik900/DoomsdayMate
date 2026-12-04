@@ -66,6 +66,21 @@ class KnowledgeRepositoryTest {
         assertEquals(1, repository.importHistory().size)
     }
 
+
+    @Test fun importingAnExistingConflictIdIsRejected() = runBlocking {
+        val first = KnowledgeImportPackage(
+            source(), "source-v1", "c".repeat(64),
+            listOf(claim(), claim().copy(id = "claim-b", subject = "Other hero")),
+            listOf(ClaimConflict("conflict-a", setOf("claim-a", "claim-b"), "Conflicting example values"))
+        )
+        repository.importPackage(first)
+        try {
+            repository.importPackage(first.copy(sourceVersion = "source-v2", contentFingerprint = "d".repeat(64)))
+            fail("Expected reused conflict ID to be rejected")
+        } catch (_: IllegalStateException) { }
+        assertEquals(1, repository.importHistory().size)
+    }
+
     @Test fun laterImportAndStatusReviewPreserveEveryRevision() = runBlocking {
         repository.importPackage(packageFor("source-v1"))
         repository.importPackage(packageFor("source-v2"))
