@@ -207,7 +207,7 @@ class DlsMateOverlayService : Service() {
             else -> "Состояние: экран пока не распознан"
         }
         val buttonSummary = latestButtonCandidates
-            .split('\\n')
+            .split('\n')
             .filter { it.isNotBlank() }
             .take(5)
             .joinToString("\\n") { row ->
