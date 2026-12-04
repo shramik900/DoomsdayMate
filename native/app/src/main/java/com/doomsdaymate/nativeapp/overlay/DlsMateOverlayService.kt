@@ -83,7 +83,9 @@ class DlsMateOverlayService : Service() {
             })
         }
         bubble = view
-        runCatching { windowManager.addView(view, params(dp(58), dp(58))) }
+        runCatching { windowManager.addView(view, params(dp(58), dp(58)))
+            getSharedPreferences("doomsdaymate_overlay", MODE_PRIVATE).edit().putBoolean("running", true).apply()
+        }
             .onFailure { bubble = null; Toast.makeText(this, "Не удалось показать DLSMate", Toast.LENGTH_LONG).show(); stopSelf() }
     }
 
@@ -121,6 +123,13 @@ class DlsMateOverlayService : Service() {
             setPadding(0, dp(8), 0, dp(4))
             setOnClickListener { togglePanel() }
         })
+        card.addView(TextView(this).apply {
+            text = "Остановить DLSMate"
+            textSize = 15f
+            setTextColor(Color.rgb(190, 45, 45))
+            setPadding(0, dp(8), 0, dp(4))
+            setOnClickListener { stopSelf() }
+        })
         panel = card
         panelParams = params(dp(260), WindowManager.LayoutParams.WRAP_CONTENT).apply {
             x = dp(12); y = dp(250)
@@ -133,6 +142,7 @@ class DlsMateOverlayService : Service() {
         bubble?.let { runCatching { windowManager.removeView(it) } }
         panel?.let { runCatching { windowManager.removeView(it) } }
         bubble = null; panel = null
+        getSharedPreferences("doomsdaymate_overlay", MODE_PRIVATE).edit().putBoolean("running", false).apply()
         super.onDestroy()
     }
 
