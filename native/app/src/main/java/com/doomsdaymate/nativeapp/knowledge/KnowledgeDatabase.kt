@@ -56,6 +56,8 @@ interface KnowledgeDao {
     @Insert suspend fun insertClaimRevision(claim: KnowledgeClaimRevisionEntity): Long
     @Insert suspend fun insertClaimSourceLinks(links: List<ClaimSourceLinkEntity>)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertConflict(conflict: ClaimConflictEntity): Long
+    @Query("SELECT EXISTS(SELECT 1 FROM claim_conflicts WHERE id = :conflictId)")
+    suspend fun conflictExists(conflictId: String): Boolean
     @Insert suspend fun insertAudit(event: KnowledgeAuditEntity)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertImportBatch(batch: SourceImportBatchEntity): Long
 
@@ -124,6 +126,9 @@ class KnowledgeRepository(private val database: KnowledgeDatabase) {
         require(input.source.url.startsWith("https://")) { "Only HTTPS source URLs are accepted" }
         require(input.claims.map { it.id }.distinct().size == input.claims.size) { "Duplicate claim IDs in import package" }
         require(input.claims.all { input.source.id in it.sourceIds }) { "Every imported claim must cite the package source" }
+        require(input.conflicts.map { it.id }.distinct().size == input.conflicts.size) {
+            "Duplicate conflict IDs in import package"
+        }
         require(input.conflicts.all { conflict -> conflict.claimIds.all { id -> input.claims.any { it.id == id } } }) {
             "Imported conflicts may reference only claims in this package"
         }
@@ -137,6 +142,11 @@ class KnowledgeRepository(private val database: KnowledgeDatabase) {
                     "Эта версия источника уже импортировалась с другим содержимым. Укажите новую версию источника."
                 }
                 return@withTransaction KnowledgeImportResult.AlreadyImported
+            }
+            input.conflicts.forEach { conflict ->
+                check(!dao.conflictExists(conflict.id)) {
+                    "Конфликт с ID ${conflict.id} уже существует. Используйте новый ID, чтобы сохранить историю."
+                }
             }
             val now = Instant.now().toEpochMilli()
             dao.insertSource(input.source.toEntity())
@@ -161,10 +171,10 @@ class KnowledgeRepository(private val database: KnowledgeDatabase) {
                 revisions++
             }
             input.conflicts.forEach { conflict ->
-                dao.insertConflict(ClaimConflictEntity(
+                check(dao.insertConflict(ClaimConflictEntity(
                     conflict.id, conflict.claimIds.sorted().joinToString("|"), conflict.explanation,
                     conflict.status.name, conflict.resolution, conflict.resolvedAt?.toEpochMilli()
-                ))
+                )) != -1L) { "Conflict could not be persisted: ${conflict.id}" }
                 dao.insertAudit(KnowledgeAuditEntity(
                     entityType = "CONFLICT", entityId = conflict.id, action = "IMPORTED",
                     details = "status=" + conflict.status, occurredAtEpochMs = now
