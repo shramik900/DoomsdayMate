@@ -1,3 +1,5 @@
+import java.net.URL
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -43,7 +45,7 @@ val downloadRussianTessdata by tasks.registering {
         if (!target.exists() || target.length() < 1_000_000L) {
             target.parentFile.mkdirs()
             val temporary = File(target.parentFile, "rus.traineddata.download")
-            java.net.URL("https://github.com/tesseract-ocr/tessdata_fast/raw/refs/heads/main/rus.traineddata").openStream().use { input ->
+            URL("https://github.com/tesseract-ocr/tessdata_fast/raw/refs/heads/main/rus.traineddata").openStream().use { input ->
                 temporary.outputStream().use { output -> input.copyTo(output) }
             }
             require(temporary.length() > 1_000_000L) { "Russian Tesseract model download is incomplete" }
