@@ -61,7 +61,7 @@ object GameActivityCatalog {
         GameActivity("alliance_gifts", "Подарки альянса", ActivityGroup.ALLIANCE),
         GameActivity("alliance_league", "Лига альянсов", ActivityGroup.COMPETITIVE, sourceUrls = listOf(WIKI)),
         GameActivity("water_war", "Война за воду", ActivityGroup.COMPETITIVE, sourceUrls = listOf(WIKI)),
-        GameActivity("bounty_ground", "Охота за призом (Bounty Ground)", ActivityGroup.COMPETITIVE, sourceUrls = listOf(WIKI)),
+        GameActivity("bounty_ground", "Охота за призом (Bounty Ground)", ActivityGroup.COMPETITIVE, setOf("Bounty Ground"), sourceUrls = listOf(WIKI)),
         GameActivity("endless_war", "Бесконечная война (Endless War)", ActivityGroup.COMPETITIVE, sourceUrls = listOf(WIKI)),
         GameActivity("arms_race", "Гонка вооружений (Arms Race)", ActivityGroup.COMPETITIVE, sourceUrls = listOf(PLAY_STORE)),
         GameActivity("zombie_onslaught", "Натиск зомби (Zombie Onslaught)", ActivityGroup.COMPETITIVE, sourceUrls = listOf(WIKI)),
