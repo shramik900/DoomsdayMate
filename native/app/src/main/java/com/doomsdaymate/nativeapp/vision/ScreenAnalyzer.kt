@@ -1,6 +1,7 @@
 package com.doomsdaymate.nativeapp.vision
 
 import android.graphics.Bitmap
+import android.content.Context
 import android.util.Log
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
@@ -23,6 +24,7 @@ object ScreenAnalyzer {
 
     /** The analyzer takes ownership of the bitmap and recycles it after OCR completes. */
     fun analyze(
+        context: Context,
         bitmap: Bitmap,
         onText: (String) -> Unit = {},
         onRegions: (List<DetectedTextRegion>) -> Unit = {},
@@ -43,8 +45,10 @@ object ScreenAnalyzer {
             return
         }
         task.addOnSuccessListener { result ->
-            val text = result.text
-            Log.d(TAG, "OCR detected ${text.length} characters")
+            val latinText = result.text
+            val russianText = RussianOcrEngine.recognize(context, bitmap)
+            val text = listOf(latinText, russianText).filter { it.isNotBlank() }.distinct().joinToString("\\n")
+            Log.d(TAG, "OCR detected ${text.length} characters (Latin + Russian)")
             runCatching { onText(text) }
                 .onFailure { Log.e(TAG, "OCR result callback failed", it) }
             val regions = result.textBlocks.flatMap { block ->
