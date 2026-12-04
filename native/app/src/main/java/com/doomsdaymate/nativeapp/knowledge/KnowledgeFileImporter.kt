@@ -142,9 +142,9 @@ object KnowledgeFileImporter {
                     row = mutableListOf()
                     if (c == '\r' && i + 1 < content.length && content[i + 1] == '\n') i++
                 }
-                afterQuote -> error("После закрывающей кавычки CSV допускается только разделитель или конец строки")
+                afterQuote -> require(false) { "После закрывающей кавычки CSV допускается только разделитель или конец строки" }
                 c == '"' && cell.isEmpty() -> quoted = true
-                c == '"' -> error("Кавычка внутри некавыченного поля CSV")
+                c == '"' -> require(false) { "Кавычка внутри некавыченного поля CSV" }
                 !quoted && c == ',' -> { row.add(cell.toString()); cell.setLength(0) }
                 !quoted && (c == '\n' || c == '\r') -> {
                     row.add(cell.toString()); cell.setLength(0)
