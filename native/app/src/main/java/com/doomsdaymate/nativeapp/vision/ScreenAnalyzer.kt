@@ -68,13 +68,26 @@ object ScreenAnalyzer {
         }
     }
 
-    /** Returns the best normalized template-match score and center point. */
-    fun findTemplate(screen: Bitmap, template: Bitmap, threshold: Double = 0.88): Match? {
-        if (!TemplateMatchScore.isValidThreshold(threshold)) return null
-        if (screen.isRecycled || template.isRecycled) return null
-        if (screen.width <= 0 || screen.height <= 0 || template.width <= 0 || template.height <= 0) return null
-        if (template.width > screen.width || template.height > screen.height) return null
-        if (!initializeOpenCv()) return null
+    /** Returns the best normalized template match. Kept for existing callers. */
+    fun findTemplate(screen: Bitmap, template: Bitmap, threshold: Double = 0.88): Match? =
+        findTemplates(screen, template, threshold, maxMatches = 1).firstOrNull()
+
+    /**
+     * Finds multiple occurrences of one reviewed template in a captured frame.
+     * Overlapping detections are suppressed; returned coordinates are advisory
+     * visual evidence only and must never be used as tap authorization.
+     */
+    fun findTemplates(
+        screen: Bitmap,
+        template: Bitmap,
+        threshold: Double = 0.88,
+        maxMatches: Int = 12
+    ): List<Match> {
+        if (!TemplateMatchScore.isValidThreshold(threshold) || maxMatches !in 1..100) return emptyList()
+        if (screen.isRecycled || template.isRecycled) return emptyList()
+        if (screen.width <= 0 || screen.height <= 0 || template.width <= 0 || template.height <= 0) return emptyList()
+        if (template.width > screen.width || template.height > screen.height) return emptyList()
+        if (!initializeOpenCv()) return emptyList()
 
         val source = Mat()
         val target = Mat()
@@ -82,21 +95,46 @@ object ScreenAnalyzer {
         return try {
             Utils.bitmapToMat(screen, source)
             Utils.bitmapToMat(template, target)
-            if (source.empty() || target.empty()) return null
+            if (source.empty() || target.empty()) return emptyList()
             Imgproc.cvtColor(source, source, Imgproc.COLOR_RGBA2GRAY)
             Imgproc.cvtColor(target, target, Imgproc.COLOR_RGBA2GRAY)
-            if (target.cols() > source.cols() || target.rows() > source.rows()) return null
+            if (target.cols() > source.cols() || target.rows() > source.rows()) return emptyList()
             Imgproc.matchTemplate(source, target, result, Imgproc.TM_CCOEFF_NORMED)
-            if (result.empty()) return null
-            val minMax = Core.minMaxLoc(result)
-            if (!TemplateMatchScore.isAccepted(minMax.maxVal, threshold)) null else Match(
-                x = (minMax.maxLoc.x + target.cols() / 2.0).toFloat(),
-                y = (minMax.maxLoc.y + target.rows() / 2.0).toFloat(),
-                confidence = minMax.maxVal
-            )
+            if (result.empty()) return emptyList()
+
+            val matches = mutableListOf<Match>()
+            repeat(maxMatches) {
+                val best = Core.minMaxLoc(result)
+                if (!TemplateMatchScore.isAccepted(best.maxVal, threshold)) return@repeat
+                val left = best.maxLoc.x.toInt().coerceIn(0, screen.width - template.width)
+                val top = best.maxLoc.y.toInt().coerceIn(0, screen.height - template.height)
+                matches += Match(
+                    x = left + template.width / 2f,
+                    y = top + template.height / 2f,
+                    confidence = best.maxVal,
+                    left = left,
+                    top = top,
+                    right = left + template.width,
+                    bottom = top + template.height
+                )
+                // Suppress this template-sized neighborhood so one icon is not
+                // reported repeatedly from adjacent response-map pixels.
+                val x0 = (left - template.width / 2).coerceAtLeast(0)
+                val y0 = (top - template.height / 2).coerceAtLeast(0)
+                val x1 = (left + template.width + template.width / 2).coerceAtMost(result.cols())
+                val y1 = (top + template.height + template.height / 2).coerceAtMost(result.rows())
+                if (x1 <= x0 || y1 <= y0) return@repeat
+                val suppressed = result.submat(org.opencv.core.Rect(x0, y0, x1 - x0, y1 - y0))
+                try {
+                    suppressed.setTo(org.opencv.core.Scalar(-1.0))
+                } finally {
+                    suppressed.release()
+                }
+            }
+            matches
         } catch (error: Exception) {
-            Log.e(TAG, "Template matching failed", error)
-            null
+            Log.e(TAG, "Multi-template matching failed", error)
+            emptyList()
         } finally {
             source.release()
             target.release()
@@ -104,5 +142,5 @@ object ScreenAnalyzer {
         }
     }
 
-    data class Match(val x: Float, val y: Float, val confidence: Double)
+    data class Match(\n        val x: Float, val y: Float, val confidence: Double,\n        val left: Int = x.toInt(), val top: Int = y.toInt(),\n        val right: Int = x.toInt(), val bottom: Int = y.toInt()\n    )
 }
