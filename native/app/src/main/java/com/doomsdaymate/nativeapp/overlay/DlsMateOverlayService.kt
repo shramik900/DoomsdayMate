@@ -218,7 +218,7 @@ class DlsMateOverlayService : Service() {
         val textSummary = if (latestRecognizedText.isBlank()) {
             "Ожидаю текст с экрана. Включите захват экрана в основном приложении."
         } else {
-            "Распознанный текст:\\n" + latestRecognizedText.take(500)
+            "Распознанный текст:\n" + latestRecognizedText.take(500)
         }
         recognitionTextView?.text = listOf(textSummary, buttonSummary)
             .filter { it.isNotBlank() }
