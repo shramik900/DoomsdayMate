@@ -12,6 +12,14 @@ class VerifiedScreen internal constructor(
     val confidence: Float,
     val capturedAtElapsedMs: Long
 ) {
+    /** Test and internal policy helper; external modules cannot mint proof objects. */
+    internal fun copy(
+        packageName: String = this.packageName,
+        screenId: String = this.screenId,
+        confidence: Float = this.confidence,
+        capturedAtElapsedMs: Long = this.capturedAtElapsedMs
+    ): VerifiedScreen = VerifiedScreen(packageName, screenId, confidence, capturedAtElapsedMs)
+
     fun isFreshFor(
         foregroundPackage: String?,
         nowElapsedMs: Long,
