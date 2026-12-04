@@ -221,7 +221,7 @@ class MainActivity : ComponentActivity() {
                             navigationIcon = {
                                 IconButton(onClick = { enableDlsMateOverlay() }) {
                                     androidx.compose.material3.Icon(
-                                        imageVector = Icons.Default.SmartToy,
+                                        imageVector = Icons.Default.Info,
                                         contentDescription = "Быстро включить DLSMate",
                                         tint = if (overlayActive && accessibilityActive) Color(0xFF16834A) else Color(0xFFB3261E)
                                     )
