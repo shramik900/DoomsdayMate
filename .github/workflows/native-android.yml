@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+# Avoid wasting runners on older builds when a newer commit is pushed.
+concurrency:
+  group: native-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -41,7 +46,10 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ github.workspace }}/.robolectric-deps
-          key: robolectric-4.14.1-android-14-15-v1
+          key: robolectric-4.14.1-android-14-15-v2
+          restore-keys: |
+            robolectric-4.14.1-android-14-15-
+            robolectric-4.14.1-
 
       - name: Prefetch Robolectric Android runtimes
         shell: bash
@@ -62,7 +70,7 @@ jobs:
 
             for attempt in 1 2 3 4 5 6; do
               echo "Downloading ${filename} (attempt ${attempt}/6)"
-              if curl --fail --location --retry 2 --connect-timeout 30 --max-time 300 "$url" --output "${target}.part"; then
+              if curl --fail --location --retry 1 --connect-timeout 15 --max-time 240 "$url" --output "${target}.part"; then
                 mv "${target}.part" "$target"
                 return 0
               fi
@@ -74,8 +82,14 @@ jobs:
             return 1
           }
 
-          fetch_robolectric_runtime "14-robolectric-10818077-i7"
-          fetch_robolectric_runtime "15-robolectric-12650502-i7"
+          # Download both large runtimes concurrently. The cache step restores
+          # completed files first, so only missing files are transferred.
+          fetch_robolectric_runtime "14-robolectric-10818077-i7" &
+          pid_android14=$!
+          fetch_robolectric_runtime "15-robolectric-12650502-i7" &
+          pid_android15=$!
+          wait "$pid_android14"
+          wait "$pid_android15"
 
       - name: Build and run unit tests
         run: gradle -p native clean testDebugUnitTest assembleDebug
