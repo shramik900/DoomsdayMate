@@ -142,5 +142,9 @@ object ScreenAnalyzer {
         }
     }
 
-    data class Match(\n        val x: Float, val y: Float, val confidence: Double,\n        val left: Int = x.toInt(), val top: Int = y.toInt(),\n        val right: Int = x.toInt(), val bottom: Int = y.toInt()\n    )
+    data class Match(
+        val x: Float, val y: Float, val confidence: Double,
+        val left: Int = x.toInt(), val top: Int = y.toInt(),
+        val right: Int = x.toInt(), val bottom: Int = y.toInt()
+    )
 }
