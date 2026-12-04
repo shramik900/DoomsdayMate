@@ -62,11 +62,13 @@ KnowledgeFileImporter adds bounded, offline file parsing:
 - JSON schema version 1 includes source metadata, source version, claims and optional conflicts.
 - CSV uses a caller-supplied source and the exact header `id,subject,predicate,value,gameVersion,language,publishedAt,checkedAt,notes`.
 - Input is UTF-8, limited to 1 MiB and 5,000 claims. Malformed UTF-8, unknown JSON fields, duplicate claim IDs, malformed dates, invalid references and non-HTTPS source URLs are rejected.
-- CSV supports quoted fields and escaped double quotes. No URL is fetched and no network request is made.
+- CSV supports quoted fields, escaped double quotes and quoted line breaks; malformed quote placement is rejected. No URL is fetched and no network request is made.
 - Every parsed/imported claim is forced to `UNREVIEWED`, even if an input attempts to label it VERIFIED.
-- The importer creates a SHA-256 content fingerprint. Re-importing the same source ID + source version is idempotent.
+- The importer creates a SHA-256 content fingerprint. Re-importing the same source ID + source version is idempotent. The Android CSV picker derives a stable source ID from the source URL and publisher, so choosing the same CSV source/version again is detected as a duplicate.
 
-The parser accepts text or a bounded input stream. The Android document-picker UI is intentionally not connected yet; this keeps file access separate from parsing and persistence. The typed repository remains responsible for the single database transaction. No cloud sync or game-control action is wired to this repository.
+The Android About screen now exposes system document-picker actions for JSON and CSV. JSON contains its own source metadata; CSV asks the user for source metadata before opening the picker. File reading, parsing and the Room transaction run on the IO dispatcher. Import results and errors are shown in the UI. The typed repository remains responsible for the single database transaction. No cloud sync or game-control action is wired to this repository.
+
+Example templates are in `docs/knowledge-base/examples/`. They contain illustrative placeholder data only, not verified Doomsday: Last Survivors facts.
 
 Automated tests cover JSON/CSV validation, file-size limits, Room persistence, duplicate imports, append-only revisions, audit entries and invalid source references.
 
