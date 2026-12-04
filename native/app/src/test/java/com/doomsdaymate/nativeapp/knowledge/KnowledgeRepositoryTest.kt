@@ -44,7 +44,7 @@ class KnowledgeRepositoryTest {
         assertTrue(result is KnowledgeImportResult.Imported)
         val stored = repository.claimHistory("claim-a").single()
         assertEquals(ClaimStatus.UNREVIEWED.name, stored.status)
-        assertEquals(1, repository.auditHistory().size.let { it - 1 }) // source + claim audit events
+        assertEquals(2, repository.auditHistory().size) // source + claim audit events
         assertEquals(1, repository.importHistory().size)
     }
 
