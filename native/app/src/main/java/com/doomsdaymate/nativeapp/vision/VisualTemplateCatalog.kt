@@ -113,7 +113,7 @@ object VisualTemplateCatalog {
 
     private fun isSafeAssetPath(path: String): Boolean {
         if (!path.startsWith("visual-templates/")) return false
-        if (path.startsWith("/") || '\\\\' in path) return false
+        if (path.startsWith("/") || '\\' in path) return false
         val segments = path.split('/')
         return segments.size >= 2 && segments.all {
             it.isNotBlank() && it != "." && it != ".." &&
