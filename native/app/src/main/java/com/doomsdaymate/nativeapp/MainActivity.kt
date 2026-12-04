@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
@@ -72,6 +73,7 @@ import com.doomsdaymate.nativeapp.data.TaskCatalog
 import com.doomsdaymate.nativeapp.data.AutomationCatalog
 import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
 import com.doomsdaymate.nativeapp.reminders.EventReminderScheduler
+import com.doomsdaymate.nativeapp.overlay.DlsMateOverlayService
 import com.doomsdaymate.nativeapp.automation.AutomationEventLog
 import org.json.JSONArray
 import org.json.JSONObject
@@ -85,6 +87,7 @@ private data class GameApp(val label: String, val packageName: String)
 class MainActivity : ComponentActivity() {
     private var captureActive by mutableStateOf(false)
     private var accessibilityActive by mutableStateOf(false)
+    private var overlayActive by mutableStateOf(false)
     private var selectedTab by mutableStateOf(0)
     private var completedTaskIds by mutableStateOf(setOf<String>())
     private var notes by mutableStateOf(listOf<String>())
@@ -288,7 +291,9 @@ class MainActivity : ComponentActivity() {
                                     val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
                                     captureLauncher.launch(manager.createScreenCaptureIntent())
                                 },
-                                onAccessibility = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                                onAccessibility = { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) },
+                                overlayActive = overlayActive,
+                                onEnableOverlay = { enableDlsMateOverlay() }
                             )
                             1 -> ChecklistScreen(
                                 expandedGroupId = expandedGroupId,
@@ -426,8 +431,18 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    private fun enableDlsMateOverlay() {
+        if (!Settings.canDrawOverlays(this)) {
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            return
+        }
+        runCatching { startService(Intent(this, DlsMateOverlayService::class.java)); overlayActive = true }
+            .onFailure { recordActivity("Ошибка DLSMate", it.localizedMessage ?: "Не удалось запустить плавающую кнопку") }
+    }
+
     override fun onResume() {
         super.onResume()
+        overlayActive = Settings.canDrawOverlays(this)
         val enabled = Settings.Secure.getString(
             contentResolver,
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
@@ -455,7 +470,9 @@ private fun DashboardScreen(
     onOpenGamePicker: () -> Unit,
     onDismissGamePicker: () -> Unit,
     onCapture: () -> Unit,
-    onAccessibility: () -> Unit
+    onAccessibility: () -> Unit,
+    overlayActive: Boolean,
+    onEnableOverlay: () -> Unit
 ) {
     val total = TaskCatalog.totalTasks
     val progress = if (total == 0) 0f else completed.toFloat() / total
@@ -534,6 +551,11 @@ private fun DashboardScreen(
         OutlinedButton(onClick = onAccessibility, modifier = Modifier.fillMaxWidth()) {
             Text(if (accessibilityActive) "Настроить специальные возможности" else "Включить специальные возможности")
         }
+        Text("Плавающий помощник DLSMate", style = MaterialTheme.typography.titleMedium)
+        Button(onClick = onEnableOverlay, modifier = Modifier.fillMaxWidth()) {
+            Text(if (overlayActive) "Показать кнопку DLSMate" else "Включить кнопку DLSMate поверх игры")
+        }
+        Text("После разрешения Android появится перетаскиваемая синяя кнопка робота поверх игры.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
         Text(
             "После включения вернись сюда. Список игровых задач находится ниже.",
             color = Color.Gray,
