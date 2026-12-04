@@ -74,6 +74,7 @@ import com.doomsdaymate.nativeapp.data.AutomationCatalog
 import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
 import com.doomsdaymate.nativeapp.reminders.EventReminderScheduler
 import com.doomsdaymate.nativeapp.overlay.DlsMateOverlayService
+import com.doomsdaymate.nativeapp.events.GameActivitiesScreen
 import com.doomsdaymate.nativeapp.automation.AutomationEventLog
 import org.json.JSONArray
 import org.json.JSONObject
@@ -236,7 +237,7 @@ class MainActivity : ComponentActivity() {
                                 selected = selectedTab == 1,
                                 onClick = { selectedTab = 1 },
                                 icon = { androidx.compose.material3.Icon(Icons.Default.Checklist, contentDescription = null) },
-                                label = { Text("Задачи") }
+                                label = { Text("Активности") }
                             )
                             NavigationBarItem(
                                 selected = selectedTab == 2,
@@ -295,19 +296,7 @@ class MainActivity : ComponentActivity() {
                                 overlayActive = overlayActive,
                                 onEnableOverlay = { enableDlsMateOverlay() }
                             )
-                            1 -> ChecklistScreen(
-                                expandedGroupId = expandedGroupId,
-                                completedTaskIds = completedTaskIds,
-                                onExpand = { expandedGroupId = it },
-                                onToggle = { taskId, checked ->
-                                    completedTaskIds = if (checked) completedTaskIds + taskId else completedTaskIds - taskId
-                                    prefs.edit().putBoolean("task_$taskId", checked).apply()
-                                    recordActivity(if (checked) "Задача отмечена" else "Отметка снята", taskId)
-                                },
-                                onReset = {
-                                    resetTasks()
-                                }
-                            )
+                            1 -> GameActivitiesScreen()
                             2 -> NotesScreen(
                                 draft = noteDraft,
                                 notes = notes,
