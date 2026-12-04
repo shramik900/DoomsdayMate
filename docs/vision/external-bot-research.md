@@ -31,3 +31,23 @@ redistribute, scrape private communities, or reuse their screenshots or code.
 - Add each cleared image to the visual template catalog with a SHA-256 hash and review status.
 - Test each template against multiple screen resolutions and against visually similar but incorrect screens.
 - Keep all external bot-derived observations unverified until checked against official game information or reproducible in-game observations.
+
+
+## User's own DoomsdayMate bots and project
+
+These are first-party project assets and must be considered alongside external bots:
+
+| Project | Reference | Role in this research |
+|---|---|---|
+| DoomsdayMate Android app | https://github.com/shramik900/DoomsdayMate/tree/native-kotlin-rebuild | The product being built. Its existing OCR, image matching, screen classification, and visual-template catalog are the implementation baseline. Do not treat its own screens as independent evidence about game facts. |
+| DoomsdayMateArchiveBot | https://t.me/DoomsdayMateArchiveBot | User-created Telegram archive bot, added by the user to a private channel for collecting game materials. Treat archived posts, screenshots, and links as candidate source material; each item still needs provenance, version tagging, permission review, and factual verification. |
+
+The Telegram archive bot is not automatically connected to this Android app or to this repository.
+No private channel contents are assumed to have been read or imported. A future authorized
+export/import should preserve message date, channel/source identity, original URL where
+available, attached media hash, and game version if known. Private content must remain
+private unless the user explicitly authorizes its use elsewhere.
+
+The Android app's own screenshots, logs, and OCR outputs are useful for regression testing
+and debugging, but they are observations from the user's environment, not independent
+confirmation of game mechanics.
