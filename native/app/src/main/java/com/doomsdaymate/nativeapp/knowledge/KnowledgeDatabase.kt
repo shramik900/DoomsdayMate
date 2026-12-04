@@ -59,8 +59,8 @@ interface KnowledgeDao {
     @Insert suspend fun insertAudit(event: KnowledgeAuditEntity)
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertImportBatch(batch: SourceImportBatchEntity): Long
 
-    @Query("SELECT EXISTS(SELECT 1 FROM source_import_batches WHERE sourceId = :sourceId AND sourceVersion = :version)")
-    suspend fun importAlreadyExists(sourceId: String, version: String): Boolean
+    @Query("SELECT * FROM source_import_batches WHERE sourceId = :sourceId AND sourceVersion = :version LIMIT 1")
+    suspend fun importBatch(sourceId: String, version: String): SourceImportBatchEntity?
     @Query("SELECT COALESCE(MAX(revision), 0) FROM knowledge_claim_revisions WHERE claimId = :claimId")
     suspend fun latestRevision(claimId: String): Int
     @Query("SELECT * FROM knowledge_claim_revisions WHERE claimId = :claimId ORDER BY revision DESC")
@@ -127,17 +127,21 @@ class KnowledgeRepository(private val database: KnowledgeDatabase) {
         require(input.conflicts.all { conflict -> conflict.claimIds.all { id -> input.claims.any { it.id == id } } }) {
             "Imported conflicts may reference only claims in this package"
         }
+        val fingerprint = input.contentFingerprint.takeIf { it.matches(Regex("[a-fA-F0-9]{64}")) }?.lowercase()
+            ?: sha256(input.contentFingerprint)
 
         return database.withTransaction {
-            if (dao.importAlreadyExists(input.source.id, input.sourceVersion)) {
+            val previousBatch = dao.importBatch(input.source.id, input.sourceVersion)
+            if (previousBatch != null) {
+                check(previousBatch.contentSha256 == fingerprint) {
+                    "Эта версия источника уже импортировалась с другим содержимым. Укажите новую версию источника."
+                }
                 return@withTransaction KnowledgeImportResult.AlreadyImported
             }
             val now = Instant.now().toEpochMilli()
             dao.insertSource(input.source.toEntity())
             val storedSource = dao.source(input.source.id) ?: error("Source could not be persisted")
             val batchId = input.source.id + ":" + input.sourceVersion
-            val fingerprint = input.contentFingerprint.takeIf { it.matches(Regex("[a-fA-F0-9]{64}")) }?.lowercase()
-                ?: sha256(input.contentFingerprint)
             val batch = SourceImportBatchEntity(
                 batchId, storedSource.id, input.sourceVersion, fingerprint, now, input.claims.size, "IMPORTED"
             )
