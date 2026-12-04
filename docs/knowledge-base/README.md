@@ -58,11 +58,17 @@ its contents in one database transaction. A repeated source ID + source version 
 A later source version can add a new claim revision; prior revisions remain available through
 `claimHistory`. Import events and version/fingerprint metadata are retained for audit.
 
-The importer does not crawl the web, download files, or parse arbitrary JSON/CSV yet. Those
-are deliberately separate ingestion adapters to be added after format validation and tests.
-The current API requires every imported claim to cite the package source and every imported
-conflict to refer to claims in that package. No UI, cloud sync or game-control action is wired
-to this repository.
+KnowledgeFileImporter adds bounded, offline file parsing:
+- JSON schema version 1 includes source metadata, source version, claims and optional conflicts.
+- CSV uses a caller-supplied source and the exact header `id,subject,predicate,value,gameVersion,language,publishedAt,checkedAt,notes`.
+- Input is UTF-8, limited to 1 MiB and 5,000 claims. Malformed UTF-8, unknown JSON fields, duplicate claim IDs, malformed dates, invalid references and non-HTTPS source URLs are rejected.
+- CSV supports quoted fields and escaped double quotes. No URL is fetched and no network request is made.
+- Every parsed/imported claim is forced to `UNREVIEWED`, even if an input attempts to label it VERIFIED.
+- The importer creates a SHA-256 content fingerprint. Re-importing the same source ID + source version is idempotent.
+
+The parser accepts text or a bounded input stream. The Android document-picker UI is intentionally not connected yet; this keeps file access separate from parsing and persistence. The typed repository remains responsible for the single database transaction. No cloud sync or game-control action is wired to this repository.
+
+Automated tests cover JSON/CSV validation, file-size limits, Room persistence, duplicate imports, append-only revisions, audit entries and invalid source references.
 
 Room schema export is configured under `native/app/schemas`; database schema changes must
 increment the Room database version and include a migration rather than silently discarding data.
