@@ -5,7 +5,8 @@ package com.doomsdaymate.nativeapp.automation
  * OCR hints alone must never create this value. It is issued only by a future
  * screen-template verifier after a confident match.
  */
-data class VerifiedScreen(
+/** A proof object that cannot be constructed or copied by external app modules. */
+class VerifiedScreen internal constructor(
     val packageName: String,
     val screenId: String,
     val confidence: Float,
