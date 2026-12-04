@@ -20,8 +20,6 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ROBOLECTRIC_DEPENDENCY_DIR: ${{ github.workspace }}/.robolectric-deps
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -42,57 +40,16 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Cache Robolectric Android runtimes
-        uses: actions/cache@v4
-        with:
-          path: ${{ github.workspace }}/.robolectric-deps
-          key: robolectric-4.14.1-android-14-15-v2
-          restore-keys: |
-            robolectric-4.14.1-android-14-15-
-            robolectric-4.14.1-
-
-      - name: Prefetch Robolectric Android runtimes
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "$ROBOLECTRIC_DEPENDENCY_DIR"
-
-          fetch_robolectric_runtime() {
-            local version="$1"
-            local filename="android-all-instrumented-${version}.jar"
-            local url="https://repo.maven.apache.org/maven2/org/robolectric/android-all-instrumented/${version}/${filename}"
-            local target="$ROBOLECTRIC_DEPENDENCY_DIR/${filename}"
-
-            if [[ -s "$target" ]]; then
-              echo "Using cached ${filename}"
-              return 0
-            fi
-
-            for attempt in 1 2 3 4 5 6; do
-              echo "Downloading ${filename} (attempt ${attempt}/6)"
-              if curl --fail --location --retry 1 --connect-timeout 15 --max-time 240 "$url" --output "${target}.part"; then
-                mv "${target}.part" "$target"
-                return 0
-              fi
-              rm -f "${target}.part"
-              sleep $((attempt * 5))
-            done
-
-            echo "Could not download Robolectric runtime: ${url}" >&2
-            return 1
-          }
-
-          # Download both large runtimes concurrently. The cache step restores
-          # completed files first, so only missing files are transferred.
-          fetch_robolectric_runtime "14-robolectric-10818077-i7" &
-          pid_android14=$!
-          fetch_robolectric_runtime "15-robolectric-12650502-i7" &
-          pid_android15=$!
-          wait "$pid_android14"
-          wait "$pid_android15"
-
       - name: Build and run unit tests
         run: gradle -p native clean testDebugUnitTest assembleDebug
+
+      - name: Upload unit test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DoomsdayMate-Unit-Test-Report
+          path: native/app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
