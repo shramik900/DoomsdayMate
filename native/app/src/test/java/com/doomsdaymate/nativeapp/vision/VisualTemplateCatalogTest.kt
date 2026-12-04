@@ -74,6 +74,15 @@ class VisualTemplateCatalogTest {
     }
 
     @Test
+    fun rejectsWindowsBackslashPathSeparators() {
+        val result = VisualTemplateCatalog.validate(
+            record().copy(assetPath = "visual-templates\\\\..\\\\outside.png")
+        )
+        assertTrue(result.errors.contains("invalid_asset_path"))
+        assertFalse(result.eligibleForRecognition)
+    }
+
+    @Test
     fun rejectsDuplicateIdsAndAssetPathsAcrossCatalog() {
         val first = record()
         val second = record().copy(objectLabel = "Другой объект")
