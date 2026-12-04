@@ -452,6 +452,7 @@ class MainActivity : ComponentActivity() {
         }
         runCatching {
             startService(Intent(this, DlsMateOverlayService::class.java))
+            overlayRunning = true
             overlayActive = true
             recordActivity("DLSMate", "Плавающая кнопка запущена")
         }.onFailure {
