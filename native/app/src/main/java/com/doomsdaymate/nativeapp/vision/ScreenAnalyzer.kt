@@ -119,12 +119,12 @@ object ScreenAnalyzer {
                 )
                 // Suppress this template-sized neighborhood so one icon is not
                 // reported repeatedly from adjacent response-map pixels.
-                val x0 = (left - template.width / 2).coerceAtLeast(0)
-                val y0 = (top - template.height / 2).coerceAtLeast(0)
-                val x1 = (left + template.width + template.width / 2).coerceAtMost(result.cols())
-                val y1 = (top + template.height + template.height / 2).coerceAtMost(result.rows())
-                if (x1 <= x0 || y1 <= y0) return@repeat
-                val suppressed = result.submat(org.opencv.core.Rect(x0, y0, x1 - x0, y1 - y0))
+                val region = TemplateMatchSelection.suppressionRegion(
+                    left, top, template.width, template.height, result.cols(), result.rows()
+                ) ?: continue
+                val suppressed = result.submat(
+                    org.opencv.core.Rect(region.left, region.top, region.width, region.height)
+                )
                 try {
                     suppressed.setTo(org.opencv.core.Scalar(-1.0))
                 } finally {
