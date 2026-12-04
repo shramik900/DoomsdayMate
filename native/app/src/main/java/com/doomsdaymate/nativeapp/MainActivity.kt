@@ -55,6 +55,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import com.doomsdaymate.nativeapp.knowledge.KnowledgeDatabase
+import com.doomsdaymate.nativeapp.knowledge.KnowledgeImportResult
+import com.doomsdaymate.nativeapp.knowledge.KnowledgeRepository
+import com.doomsdaymate.nativeapp.knowledge.KnowledgeSource
+import com.doomsdaymate.nativeapp.knowledge.SourceType
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.util.UUID
 import com.doomsdaymate.nativeapp.accessibility.GameAccessibilityService
 import com.doomsdaymate.nativeapp.capture.ScreenCaptureService
 import com.doomsdaymate.nativeapp.data.TaskCatalog
@@ -88,6 +97,43 @@ class MainActivity : ComponentActivity() {
     private var moduleIntervals by mutableStateOf(mapOf<String, String>())
     private var squadSelections by mutableStateOf(mapOf("region_resources" to 0, "zombie_hunt" to 0))
     private var activityLog by mutableStateOf(listOf<AutomationEventLog.Entry>())
+
+    private var importMessage by mutableStateOf("Файлы ещё не импортировались.")
+    private var pendingImportFormat: String = "json"
+    private var pendingCsvSource: KnowledgeSource? = null
+    private var pendingCsvVersion: String = ""
+
+    private val knowledgeFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) {
+            importMessage = "Выбор файла отменён."
+        } else {
+            lifecycleScope.launch {
+                importMessage = "Проверяю файл и сохраняю данные…"
+                try {
+                    val repository = KnowledgeRepository(KnowledgeDatabase.get(this@MainActivity))
+                    val stream = contentResolver.openInputStream(uri) ?: error("Не удалось открыть выбранный файл")
+                    val result = stream.use { input ->
+                        if (pendingImportFormat == "json") {
+                            repository.importJsonFile(input)
+                        } else {
+                            val source = pendingCsvSource ?: error("Не заданы сведения об источнике CSV")
+                            repository.importCsvFile(input, source, pendingCsvVersion)
+                        }
+                    }
+                    importMessage = when (result) {
+                        is KnowledgeImportResult.Imported ->
+                            "Импорт завершён. Добавлено утверждений: ${result.claimRevisions}. Пакет: ${result.batchId}. Все сведения отмечены как непроверенные."
+                        KnowledgeImportResult.AlreadyImported ->
+                            "Эта версия источника уже импортировалась. Повторная запись не выполнена."
+                    }
+                    recordActivity("Импорт базы знаний", importMessage)
+                } catch (error: Exception) {
+                    importMessage = "Импорт отклонён: ${error.message ?: "ошибка чтения файла"}"
+                    recordActivity("Ошибка импорта базы знаний", importMessage)
+                }
+            }
+        }
+    }
 
     private val ocrReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -296,7 +342,20 @@ class MainActivity : ComponentActivity() {
                                     prefs.edit().remove("automation_event_log").apply()
                                 }
                             )
-                            else -> AboutScreen()
+                            else -> AboutScreen(
+                                importMessage = importMessage,
+                                onPickJson = {
+                                    pendingImportFormat = "json"
+                                    pendingCsvSource = null
+                                    knowledgeFileLauncher.launch(arrayOf("application/json"))
+                                },
+                                onPickCsv = { source, version ->
+                                    pendingImportFormat = "csv"
+                                    pendingCsvSource = source
+                                    pendingCsvVersion = version
+                                    knowledgeFileLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain"))
+                                }
+                            )
                         }
                     }
                 }
@@ -773,7 +832,19 @@ private fun ActivityLogScreen(
 }
 
 @Composable
-private fun AboutScreen() {
+private fun AboutScreen(
+    importMessage: String,
+    onPickJson: () -> Unit,
+    onPickCsv: (KnowledgeSource, String) -> Unit
+) {
+    var showCsvDialog by remember { mutableStateOf(false) }
+    var sourceTitle by remember { mutableStateOf("") }
+    var sourceUrl by remember { mutableStateOf("") }
+    var publisher by remember { mutableStateOf("") }
+    var language by remember { mutableStateOf("ru") }
+    var evidenceGroup by remember { mutableStateOf("") }
+    var sourceVersion by remember { mutableStateOf("1") }
+
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -783,7 +854,69 @@ private fun AboutScreen() {
         StatusCard("Захват экрана", "MediaProjection с системным подтверждением", false)
         StatusCard("Распознавание", "OpenCV + ML Kit OCR", false)
         StatusCard("Касания", "AccessibilityService с разрешением Android", false)
+
+        Text("База знаний", style = MaterialTheme.typography.titleLarge)
+        Text("Импортируйте подготовленный JSON или CSV. Файл читается локально, данные проходят проверку и сохраняются в SQLite. Импорт не подтверждает достоверность сведений и не подключается к игровому управлению.",
+            color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+        Button(onClick = onPickJson, modifier = Modifier.fillMaxWidth()) {
+            Text("Выбрать JSON-файл")
+        }
+        OutlinedButton(onClick = { showCsvDialog = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Выбрать CSV-файл")
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Text(importMessage, Modifier.padding(14.dp), style = MaterialTheme.typography.bodyMedium)
+        }
+
         Text("Автоматическое выполнение игровых сценариев пока не включено. Сначала необходимо проверить распознавание экранов и безопасные условия каждого действия.")
+    }
+
+    if (showCsvDialog) {
+        AlertDialog(
+            onDismissRequest = { showCsvDialog = false },
+            title = { Text("Источник для CSV") },
+            text = {
+                Column(
+                    Modifier.height(420.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("CSV не содержит метаданные источника, поэтому укажите их перед импортом.")
+                    OutlinedTextField(sourceTitle, { sourceTitle = it }, label = { Text("Название источника") }, singleLine = true)
+                    OutlinedTextField(sourceUrl, { sourceUrl = it }, label = { Text("HTTPS-ссылка") }, singleLine = true)
+                    OutlinedTextField(publisher, { publisher = it }, label = { Text("Издатель") }, singleLine = true)
+                    OutlinedTextField(language, { language = it }, label = { Text("Язык (например, ru)") }, singleLine = true)
+                    OutlinedTextField(evidenceGroup, { evidenceGroup = it }, label = { Text("Группа доказательств") }, singleLine = true)
+                    OutlinedTextField(sourceVersion, { sourceVersion = it }, label = { Text("Версия источника") }, singleLine = true)
+                    Text("Принимаются только HTTPS-ссылки. Все записи после импорта будут непроверенными.",
+                        color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = sourceTitle.isNotBlank() && sourceUrl.startsWith("https://") &&
+                        publisher.isNotBlank() && language.isNotBlank() && evidenceGroup.isNotBlank() &&
+                        sourceVersion.isNotBlank(),
+                    onClick = {
+                        val source = KnowledgeSource(
+                            id = "csv-" + UUID.randomUUID().toString(),
+                            title = sourceTitle.trim(),
+                            url = sourceUrl.trim(),
+                            publisher = publisher.trim(),
+                            language = language.trim(),
+                            sourceType = SourceType.OTHER,
+                            publishedAt = null,
+                            accessedAt = Instant.now(),
+                            evidenceGroup = evidenceGroup.trim()
+                        )
+                        showCsvDialog = false
+                        onPickCsv(source, sourceVersion.trim())
+                    }
+                ) { Text("Продолжить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCsvDialog = false }) { Text("Отмена") }
+            }
+        )
     }
 }
 
