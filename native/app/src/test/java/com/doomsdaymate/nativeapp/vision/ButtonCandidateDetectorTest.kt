@@ -1,0 +1,66 @@
+package com.doomsdaymate.nativeapp.vision
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ButtonCandidateDetectorTest {
+    @Test
+    fun findsCollectLabelAndReturnsCenterCoordinates() {
+        val result = ButtonCandidateDetector.detect(
+            listOf(DetectedTextRegion("Collect", 100, 200, 220, 260)),
+            screenWidth = 500,
+            screenHeight = 900
+        )
+
+        assertEquals(1, result.size)
+        assertEquals("Collect", result.single().label)
+        assertEquals(160, result.single().centerX)
+        assertEquals(230, result.single().centerY)
+    }
+
+    @Test
+    fun recognizesRussianLabelAndYoNormalization() {
+        val result = ButtonCandidateDetector.detect(
+            listOf(DetectedTextRegion("Забрать", 10, 20, 110, 60)),
+            500,
+            900
+        )
+        assertEquals("Забрать", result.single().label)
+    }
+
+    @Test
+    fun ignoresWordsEmbeddedInsideOtherWords() {
+        val result = ButtonCandidateDetector.detect(
+            listOf(DetectedTextRegion("Collected", 10, 20, 110, 60)),
+            500,
+            900
+        )
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun ignoresOutOfScreenAndInvalidBounds() {
+        val result = ButtonCandidateDetector.detect(
+            listOf(
+                DetectedTextRegion("Collect", -1, 20, 110, 60),
+                DetectedTextRegion("Claim", 10, 20, 600, 60),
+                DetectedTextRegion("Gather", 50, 50, 50, 60)
+            ),
+            500,
+            900
+        )
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun invalidScreenSizeReturnsNoCandidates() {
+        assertTrue(
+            ButtonCandidateDetector.detect(
+                listOf(DetectedTextRegion("Collect", 10, 20, 110, 60)),
+                0,
+                900
+            ).isEmpty()
+        )
+    }
+}
