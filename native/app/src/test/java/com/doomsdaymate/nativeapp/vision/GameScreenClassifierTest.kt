@@ -61,6 +61,14 @@ class GameScreenClassifierTest {
     }
 
     @Test
+    fun recognizesRussianMainScreenVocabulary() {
+        assertEquals(
+            GameScreenClassifier.State.HOME_CANDIDATE,
+            GameScreenClassifier.classify("Магазин Миссии События Награды")
+        )
+    }
+
+    @Test
     fun blankTextIsUnknown() {
         assertEquals(GameScreenClassifier.State.UNKNOWN, GameScreenClassifier.classify("  ...  "))
     }
