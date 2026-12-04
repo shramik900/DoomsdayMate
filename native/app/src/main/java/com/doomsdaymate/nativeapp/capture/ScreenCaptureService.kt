@@ -126,6 +126,19 @@ class ScreenCaptureService : Service() {
                                 }
                             }
                         },
+                        onRegions = { regions ->
+                            val candidates = com.doomsdaymate.nativeapp.vision.ButtonCandidateDetector.detect(
+                                regions, frame.width, frame.height
+                            )
+                            val encoded = candidates.joinToString("\\n") {
+                                "${it.label}|${it.centerX}|${it.centerY}"
+                            }
+                            sendBroadcast(
+                                Intent(ACTION_OCR_RESULT)
+                                    .setPackage(packageName)
+                                    .putExtra(EXTRA_BUTTON_CANDIDATES, encoded)
+                            )
+                        },
                         onFinished = { analyzing.set(false) }
                     )
                 }
@@ -182,5 +195,6 @@ class ScreenCaptureService : Service() {
         const val ACTION_OCR_RESULT = "com.doomsdaymate.nativeapp.OCR_RESULT"
         const val EXTRA_OCR_TEXT = "recognized_text"
         const val EXTRA_SCREEN_STATE = "screen_state"
+        const val EXTRA_BUTTON_CANDIDATES = "button_candidates"
     }
 }
