@@ -36,6 +36,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -217,6 +218,15 @@ class MainActivity : ComponentActivity() {
                 Scaffold(
                     topBar = {
                         TopAppBar(
+                            navigationIcon = {
+                                IconButton(onClick = { enableDlsMateOverlay() }) {
+                                    androidx.compose.material3.Icon(
+                                        imageVector = Icons.Default.SmartToy,
+                                        contentDescription = "Быстро включить DLSMate",
+                                        tint = if (overlayActive) Color(0xFF16834A) else Color(0xFFB3261E)
+                                    )
+                                }
+                            },
                             title = { Text("DoomsdayMate") },
                             actions = {
                                 if (selectedTab == 1) {
