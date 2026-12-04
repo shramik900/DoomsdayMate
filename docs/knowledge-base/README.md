@@ -54,7 +54,7 @@ Tables:
 - `source_import_batches`: source version, SHA-256 fingerprint, import time and item count.
  
 `KnowledgeRepository.importPackage` accepts a typed, already-parsed import package and writes
-its contents in one database transaction. A repeated source ID + source version + identical fingerprint is skipped. Reusing a source version with different content is rejected; the importer requires a new source version instead of silently discarding changed data.
+its contents in one database transaction. A repeated source ID + source version + identical fingerprint is skipped. Reusing a source version with different content is rejected; the importer requires a new source version instead of silently discarding changed data. Reusing an existing conflict ID is also rejected so an older disagreement cannot be silently overwritten.
 A later source version can add a new claim revision; prior revisions remain available through
 `claimHistory`. Import events and version/fingerprint metadata are retained for audit.
 
