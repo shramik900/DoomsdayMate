@@ -109,6 +109,16 @@ sealed interface KnowledgeImportResult {
 class KnowledgeRepository(private val database: KnowledgeDatabase) {
     private val dao = database.knowledgeDao()
 
+    suspend fun importJsonFile(input: java.io.InputStream): KnowledgeImportResult =
+        importPackage(KnowledgeFileImporter.parseJson(KnowledgeFileImporter.readLimited(input)))
+
+    suspend fun importCsvFile(
+        input: java.io.InputStream,
+        source: KnowledgeSource,
+        sourceVersion: String
+    ): KnowledgeImportResult = importPackage(
+        KnowledgeFileImporter.parseCsv(KnowledgeFileImporter.readLimited(input), source, sourceVersion)
+    )
     suspend fun importPackage(input: KnowledgeImportPackage): KnowledgeImportResult {
         require(input.sourceVersion.isNotBlank() && input.contentFingerprint.isNotBlank())
         require(input.source.url.startsWith("https://")) { "Only HTTPS source URLs are accepted" }
