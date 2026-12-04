@@ -90,6 +90,7 @@ class MainActivity : ComponentActivity() {
     private var captureActive by mutableStateOf(false)
     private var accessibilityActive by mutableStateOf(false)
     private var overlayActive by mutableStateOf(false)
+    private var overlayRunning by mutableStateOf(false)
     private var selectedTab by mutableStateOf(0)
     private var completedTaskIds by mutableStateOf(setOf<String>())
     private var notes by mutableStateOf(listOf<String>())
@@ -222,8 +223,8 @@ class MainActivity : ComponentActivity() {
                                 IconButton(onClick = { enableDlsMateOverlay() }) {
                                     androidx.compose.material3.Icon(
                                         imageVector = Icons.Default.Info,
-                                        contentDescription = "Быстро включить DLSMate",
-                                        tint = if (overlayActive && accessibilityActive) Color(0xFF16834A) else Color(0xFFB3261E)
+                                        contentDescription = if (overlayRunning) "DLSMate запущен" else "Включить DLSMate",
+                                        tint = if (overlayRunning && overlayActive && accessibilityActive) Color(0xFF16834A) else Color(0xFFB3261E)
                                     )
                                 }
                             },
@@ -461,6 +462,8 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         overlayActive = Settings.canDrawOverlays(this)
+        overlayRunning = getSharedPreferences("doomsdaymate_overlay", MODE_PRIVATE)
+            .getBoolean("running", false)
         val enabled = Settings.Secure.getString(
             contentResolver,
             Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
