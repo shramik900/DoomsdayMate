@@ -22,7 +22,12 @@ object ScreenAnalyzer {
         .getOrDefault(false)
 
     /** The analyzer takes ownership of the bitmap and recycles it after OCR completes. */
-    fun analyze(bitmap: Bitmap, onText: (String) -> Unit = {}, onFinished: () -> Unit = {}) {
+    fun analyze(
+        bitmap: Bitmap,
+        onText: (String) -> Unit = {},
+        onRegions: (List<DetectedTextRegion>) -> Unit = {},
+        onFinished: () -> Unit = {}
+    ) {
         if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) {
             Log.w(TAG, "Ignoring invalid OCR bitmap")
             runCatching(onFinished).onFailure { Log.e(TAG, "OCR completion callback failed", it) }
@@ -42,6 +47,12 @@ object ScreenAnalyzer {
             Log.d(TAG, "OCR detected ${text.length} characters")
             runCatching { onText(text) }
                 .onFailure { Log.e(TAG, "OCR result callback failed", it) }
+            val regions = result.textBlocks.mapNotNull { block ->
+                val bounds = block.boundingBox ?: return@mapNotNull null
+                DetectedTextRegion(block.text, bounds.left, bounds.top, bounds.right, bounds.bottom)
+            }
+            runCatching { onRegions(regions) }
+                .onFailure { Log.e(TAG, "OCR region callback failed", it) }
         }.addOnFailureListener { error ->
             Log.e(TAG, "OCR failed", error)
         }.addOnCompleteListener {
