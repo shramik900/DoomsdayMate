@@ -26,16 +26,13 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 
-    testOptions {
-        unitTests.all {
-            // In CI, Robolectric uses Android runtime jars downloaded with
-            // retries before Gradle tests start. Local builds keep the default
-            // Maven resolver unless this environment variable is provided.
-            val robolectricDependencyDir = System.getenv("ROBOLECTRIC_DEPENDENCY_DIR")
-            if (!robolectricDependencyDir.isNullOrBlank()) {
-                systemProperty("robolectric.dependency.dir", robolectricDependencyDir)
-            }
-        }
+}
+
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    // Use pre-fetched Robolectric Android runtime jars in CI when provided.
+    val robolectricDependencyDir = System.getenv("ROBOLECTRIC_DEPENDENCY_DIR")
+    if (!robolectricDependencyDir.isNullOrBlank()) {
+        systemProperty("robolectric.dependency.dir", robolectricDependencyDir)
     }
 }
 
