@@ -101,6 +101,7 @@ class MainActivity : ComponentActivity() {
     private var installedGames by mutableStateOf(listOf<GameApp>())
     private var showGamePicker by mutableStateOf(false)
     private var launchMessage by mutableStateOf("Игра ещё не запущена")
+    private var pendingGameLaunch: GameApp? = null
     private var moduleEnabled by mutableStateOf(mapOf<String, Boolean>())
     private var moduleIntervals by mutableStateOf(mapOf<String, String>())
     private var squadSelections by mutableStateOf(mapOf("region_resources" to 0, "zombie_hunt" to 0))
@@ -177,8 +178,17 @@ class MainActivity : ComponentActivity() {
             }
             ContextCompat.startForegroundService(this, service)
             captureActive = true
+            pendingGameLaunch?.let { app ->
+                pendingGameLaunch = null
+                startGameNow(app)
+            }
         } else {
             captureActive = false
+            pendingGameLaunch?.let { app ->
+                pendingGameLaunch = null
+                launchMessage = "Захват экрана не разрешён. Запускаю игру без OCR."
+                startGameNow(app)
+            }
         }
     }
 
@@ -407,12 +417,38 @@ class MainActivity : ComponentActivity() {
 
     private fun launchGame(app: GameApp) {
         showGamePicker = false
+        pendingGameLaunch = app
+
+        // Bring up the floating helper before leaving the app.
+        if (Settings.canDrawOverlays(this) && accessibilityActive) {
+            runCatching {
+                startService(Intent(this, DlsMateOverlayService::class.java))
+                overlayRunning = true
+                overlayActive = true
+            }.onFailure {
+                launchMessage = "Не удалось включить плавающего помощника: ${it.localizedMessage}"
+            }
+        } else {
+            launchMessage = "Для плавающего помощника нужны разрешения «Поверх других приложений» и «Специальные возможности»."
+        }
+
+        // MediaProjection consent must be shown while this Activity is visible.
+        if (!captureActive) {
+            launchMessage = "Сначала разреши захват экрана Android — затем автоматически открою игру."
+            val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            captureLauncher.launch(manager.createScreenCaptureIntent())
+            return
+        }
+        startGameNow(app)
+    }
+
+    private fun startGameNow(app: GameApp) {
         val launchIntent = packageManager.getLaunchIntentForPackage(app.packageName)
         if (launchIntent == null) {
             launchMessage = "Не удалось открыть ${app.label}"
             return
         }
-        launchMessage = "Запускаю ${app.label}. Жду загрузки игры…"
+        launchMessage = "Запускаю ${app.label}. DLSMate остаётся работать поверх игры."
         runCatching { startActivity(launchIntent) }
             .onFailure { launchMessage = "Ошибка запуска: ${it.localizedMessage ?: "неизвестная ошибка"}" }
     }
