@@ -223,7 +223,7 @@ class MainActivity : ComponentActivity() {
                                     androidx.compose.material3.Icon(
                                         imageVector = Icons.Default.SmartToy,
                                         contentDescription = "Быстро включить DLSMate",
-                                        tint = if (overlayActive) Color(0xFF16834A) else Color(0xFFB3261E)
+                                        tint = if (overlayActive && accessibilityActive) Color(0xFF16834A) else Color(0xFFB3261E)
                                     )
                                 }
                             },
@@ -445,8 +445,17 @@ class MainActivity : ComponentActivity() {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             return
         }
-        runCatching { startService(Intent(this, DlsMateOverlayService::class.java)); overlayActive = true }
-            .onFailure { recordActivity("Ошибка DLSMate", it.localizedMessage ?: "Не удалось запустить плавающую кнопку") }
+        if (!accessibilityActive) {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            return
+        }
+        runCatching {
+            startService(Intent(this, DlsMateOverlayService::class.java))
+            overlayActive = true
+            recordActivity("DLSMate", "Плавающая кнопка запущена")
+        }.onFailure {
+            recordActivity("Ошибка DLSMate", it.localizedMessage ?: "Не удалось запустить плавающую кнопку")
+        }
     }
 
     override fun onResume() {
