@@ -40,13 +40,32 @@ qualification (or withheld when the answer could mislead). If sources disagree, 
 claims, their versions and sources; do not choose one silently. Never combine data from
 different game versions without labeling the difference.
 
-## Storage and migration
+## Storage, audit and imports
 
-The current commit introduces the domain contract and deterministic auditor only. It does not
-yet add a database, import pipeline, UI, cloud sync, or live source crawling. The next storage
-step should implement a repository interface and SQLite/Room persistence with append-only
-audit events. This separation keeps the knowledge layer usable by Android UI, tests and future
-tools without depending on Compose.
+The Android module now includes a Room database backed by SQLite:
+`doomsday_knowledge.db`. The persistence layer is isolated from Compose and game-control code.
+
+Tables:
+- `knowledge_sources`: source identity and provenance metadata.
+- `knowledge_claim_revisions`: append-only claim snapshots, unique by claim ID and revision.
+- `claim_source_links`: normalized claim-to-source relationships.
+- `claim_conflicts`: disagreement metadata.
+- `knowledge_audit_log`: append-only import and claim/conflict events.
+- `source_import_batches`: source version, SHA-256 fingerprint, import time and item count.
+ 
+`KnowledgeRepository.importPackage` accepts a typed, already-parsed import package and writes
+its contents in one database transaction. A repeated source ID + source version is skipped.
+A later source version can add a new claim revision; prior revisions remain available through
+`claimHistory`. Import events and version/fingerprint metadata are retained for audit.
+
+The importer does not crawl the web, download files, or parse arbitrary JSON/CSV yet. Those
+are deliberately separate ingestion adapters to be added after format validation and tests.
+The current API requires every imported claim to cite the package source and every imported
+conflict to refer to claims in that package. No UI, cloud sync or game-control action is wired
+to this repository.
+
+Room schema export is configured under `native/app/schemas`; database schema changes must
+increment the Room database version and include a migration rather than silently discarding data.
 
 ## Suggested record lifecycle
 
