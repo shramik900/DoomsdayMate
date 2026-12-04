@@ -30,6 +30,19 @@ class ButtonCandidateDetectorTest {
     }
 
     @Test
+    fun recognizesRussianCollectAndClaimButtons() {
+        val result = ButtonCandidateDetector.detect(
+            listOf(
+                DetectedTextRegion("Собрать", 10, 20, 110, 60),
+                DetectedTextRegion("Получить", 120, 20, 240, 60)
+            ),
+            500,
+            900
+        )
+        assertEquals(listOf("Собрать", "Получить"), result.map { it.label })
+    }
+
+    @Test
     fun ignoresWordsEmbeddedInsideOtherWords() {
         val result = ButtonCandidateDetector.detect(
             listOf(DetectedTextRegion("Collected", 10, 20, 110, 60)),
