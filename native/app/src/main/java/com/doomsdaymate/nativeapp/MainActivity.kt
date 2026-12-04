@@ -59,13 +59,13 @@ import androidx.lifecycle.lifecycleScope
 import com.doomsdaymate.nativeapp.knowledge.KnowledgeDatabase
 import com.doomsdaymate.nativeapp.knowledge.KnowledgeImportResult
 import com.doomsdaymate.nativeapp.knowledge.KnowledgeRepository
+import com.doomsdaymate.nativeapp.knowledge.KnowledgeFileImporter
 import com.doomsdaymate.nativeapp.knowledge.KnowledgeSource
 import com.doomsdaymate.nativeapp.knowledge.SourceType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.Instant
-import java.util.UUID
 import com.doomsdaymate.nativeapp.accessibility.GameAccessibilityService
 import com.doomsdaymate.nativeapp.capture.ScreenCaptureService
 import com.doomsdaymate.nativeapp.data.TaskCatalog
@@ -902,7 +902,7 @@ private fun AboutScreen(
                         sourceVersion.isNotBlank(),
                     onClick = {
                         val source = KnowledgeSource(
-                            id = "csv-" + UUID.randomUUID().toString(),
+                            id = KnowledgeFileImporter.csvSourceIdFor(sourceUrl.trim(), publisher.trim()),
                             title = sourceTitle.trim(),
                             url = sourceUrl.trim(),
                             publisher = publisher.trim(),
