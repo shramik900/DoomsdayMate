@@ -47,7 +47,7 @@ object ScreenAnalyzer {
         task.addOnSuccessListener { result ->
             val latinText = result.text
             val russianText = RussianOcrEngine.recognize(context, bitmap)
-            val text = listOf(latinText, russianText).filter { it.isNotBlank() }.distinct().joinToString("\\n")
+            val text = listOf(latinText, russianText).filter { it.isNotBlank() }.distinct().joinToString("\n")
             Log.d(TAG, "OCR detected ${text.length} characters (Latin + Russian)")
             runCatching { onText(text) }
                 .onFailure { Log.e(TAG, "OCR result callback failed", it) }
