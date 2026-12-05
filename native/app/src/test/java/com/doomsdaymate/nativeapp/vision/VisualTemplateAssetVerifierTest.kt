@@ -6,9 +6,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VisualTemplateAssetVerifierTest {
-    private fun pngBytes(): ByteArray = byteArrayOf(
-        0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x00
-    )
+    private fun pngBytes(width: Int = 1, height: Int = 1): ByteArray =
+        byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+            0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+            (width shr 24).toByte(), (width shr 16).toByte(), (width shr 8).toByte(), width.toByte(),
+            (height shr 24).toByte(), (height shr 16).toByte(), (height shr 8).toByte(), height.toByte()
+        )
 
     private fun hash(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {
@@ -69,10 +73,29 @@ class VisualTemplateAssetVerifierTest {
     }
 
     @Test
-    fun rejectsOversizedImage() {
+    fun rejectsOversizedImageFile() {
         val bytes = ByteArray(VisualTemplateAssetVerifier.MAX_ASSET_BYTES + 1)
         val result = VisualTemplateAssetVerifier.verify(record(bytes), bytes)
         assertTrue(result.errors.contains("template_asset_too_large"))
+        assertFalse(result.eligibleForRecognition)
+    }
+
+    @Test
+    fun rejectsImageDimensionsAboveLimit() {
+        val bytes = pngBytes(width = 8192, height = 8192)
+        val result = VisualTemplateAssetVerifier.verify(record(bytes), bytes)
+        assertTrue(result.errors.contains("template_asset_dimensions_out_of_range"))
+        assertFalse(result.eligibleForRecognition)
+    }
+
+    @Test
+    fun rejectsMissingOrTruncatedPngDimensions() {
+        val bytes = byteArrayOf(
+            0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+            0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52
+        )
+        val result = VisualTemplateAssetVerifier.verify(record(bytes), bytes)
+        assertTrue(result.errors.contains("invalid_template_image_dimensions"))
         assertFalse(result.eligibleForRecognition)
     }
 
