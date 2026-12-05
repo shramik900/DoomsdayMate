@@ -90,4 +90,51 @@ class GameScreenClassifierTest {
     fun blankTextIsUnknown() {
         assertEquals(GameScreenClassifier.State.UNKNOWN, GameScreenClassifier.classify("  ...  "))
     }
+
+    @Test
+    fun recognizesShelterScreenFromIndependentBuildingLabels() {
+        assertEquals(GameScreenClassifier.State.SHELTER_CANDIDATE,
+            GameScreenClassifier.classify("Убежище Строительство Казармы"))
+    }
+
+    @Test
+    fun recognizesWorldMapFromMapAndExplorationLabels() {
+        assertEquals(GameScreenClassifier.State.WORLD_MAP_CANDIDATE,
+            GameScreenClassifier.classify("Карта Разведка Заражённая территория"))
+    }
+
+    @Test
+    fun recognizesHeroScreenFromHeroProgressLabels() {
+        assertEquals(GameScreenClassifier.State.HEROES_CANDIDATE,
+            GameScreenClassifier.classify("Герои Навыки Таланты"))
+    }
+
+    @Test
+    fun recognizesAllianceScreenFromIndependentAllianceLabels() {
+        assertEquals(GameScreenClassifier.State.ALLIANCE_CANDIDATE,
+            GameScreenClassifier.classify("Альянс Участники Помощь"))
+    }
+
+    @Test
+    fun recognizesResearchScreenFromTechnologyLabels() {
+        assertEquals(GameScreenClassifier.State.RESEARCH_CANDIDATE,
+            GameScreenClassifier.classify("Исследование Технологии Лаборатория"))
+    }
+
+    @Test
+    fun recognizesEventScreenFromSeasonAndChallengeLabels() {
+        assertEquals(GameScreenClassifier.State.EVENTS_CANDIDATE,
+            GameScreenClassifier.classify("События Сезон Испытания"))
+    }
+
+    @Test
+    fun ambiguousSpecificScreenEvidenceStaysUnknown() {
+        assertEquals(GameScreenClassifier.State.UNKNOWN,
+            GameScreenClassifier.classify("Герои Навыки Альянс Участники"))
+    }
+
+    @Test
+    fun oneSpecificLabelIsNotEnoughToClassify() {
+        assertEquals(GameScreenClassifier.State.UNKNOWN, GameScreenClassifier.classify("Разведка"))
+    }
 }
