@@ -17,7 +17,8 @@ class SafeActionGateTest {
             capturedAtElapsedMs = 10_000L
         ),
         foregroundPackage = "com.example.doomsday",
-        nowElapsedMs = 11_000L
+        nowElapsedMs = 11_000L,
+        userConfirmed = true
     )
 
     @Test
@@ -27,6 +28,17 @@ class SafeActionGateTest {
             safeContext().copy(gameIsForeground = false)
         )
         assertEquals(SafeActionGate.Decision.Block("Игра не на переднем плане"), result)
+    }
+
+    @Test
+    fun blocksTapWithoutExplicitUserConfirmation() {
+        assertEquals(
+            SafeActionGate.Decision.Block("Нужно явное подтверждение пользователя"),
+            SafeActionGate.evaluate(
+                SafeActionGate.ActionType.COLLECT_FREE_REWARD,
+                safeContext().copy(userConfirmed = false)
+            )
+        )
     }
 
     @Test

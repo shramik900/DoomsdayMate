@@ -22,7 +22,9 @@ object SafeActionGate {
         val squadIsBusy: Boolean = false,
         val verifiedScreen: VerifiedScreen? = null,
         val foregroundPackage: String? = null,
-        val nowElapsedMs: Long = 0L
+        val nowElapsedMs: Long = 0L,
+        /** True only after the user explicitly confirms this exact pending action. */
+        val userConfirmed: Boolean = false
     )
 
     sealed class Decision {
@@ -36,6 +38,9 @@ object SafeActionGate {
             context.verifiedScreen?.isFreshFor(context.foregroundPackage, context.nowElapsedMs) != true
         ) {
             return Decision.Block("Экран игры не подтверждён или проверка устарела")
+        }
+        if (!context.userConfirmed) {
+            return Decision.Block("Нужно явное подтверждение пользователя")
         }
         if (action == ActionType.RECALL_SQUAD) {
             return Decision.Block("Отзыв отряда запрещён")
