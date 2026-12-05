@@ -14,9 +14,7 @@ import org.opencv.imgproc.Imgproc
 
 object ScreenAnalyzer {
     private const val TAG = "DoomsdayMateVision"
-    private val recognizer by lazy {
-        TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
-    }
+    private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
 
     fun initializeOpenCv(): Boolean = runCatching { OpenCVLoader.initLocal() }
         .onFailure { Log.e(TAG, "OpenCV initialization failed", it) }
@@ -48,34 +46,29 @@ object ScreenAnalyzer {
         task.addOnSuccessListener { result ->
             val latinText = result.text
             val russianResult = RussianOcrEngine.recognizeWithRegions(context, bitmap)
-            val text = listOf(latinText, russianResult.text)
-                .filter { it.isNotBlank() }.distinct().joinToString("\n")
-            Log.d(
-                TAG,
-                "OCR detected ${text.length} characters and ${russianResult.regions.size} Russian word regions"
-            )
-            runCatching { onText(text) }
-                .onFailure { Log.e(TAG, "OCR result callback failed", it) }
+            val text = OcrTextFusion.merge(latinText, russianResult.text)
+            Log.d(TAG, "OCR detected ${text.length} characters and ${russianResult.regions.size} Russian word regions")
+            runCatching { onText(text) }.onFailure { Log.e(TAG, "OCR result callback failed", it) }
+
+            val hasRussianText = russianResult.text.any { it in '\u0400'..'\u04FF' }
             val latinRegions = result.textBlocks.flatMap { block ->
                 block.lines.mapNotNull { line ->
                     val bounds = line.boundingBox ?: return@mapNotNull null
+                    if (hasRussianText && line.text.any { it in '\u0400'..'\u04FF' }) return@mapNotNull null
                     DetectedTextRegion(line.text, bounds.left, bounds.top, bounds.right, bounds.bottom)
                 }
             }
             val regions = latinRegions + russianResult.regions
-            runCatching { onRegions(regions) }
-                .onFailure { Log.e(TAG, "OCR region callback failed", it) }
+            runCatching { onRegions(regions) }.onFailure { Log.e(TAG, "OCR region callback failed", it) }
             val colorCues = runCatching { ColorCueDetector.detect(bitmap) }
                 .onFailure { Log.e(TAG, "Color cue detection failed", it) }
                 .getOrDefault(emptyList())
-            runCatching { onColorCues(colorCues) }
-                .onFailure { Log.e(TAG, "Color cue callback failed", it) }
+            runCatching { onColorCues(colorCues) }.onFailure { Log.e(TAG, "Color cue callback failed", it) }
         }.addOnFailureListener { error ->
             Log.e(TAG, "OCR failed", error)
         }.addOnCompleteListener {
             if (!bitmap.isRecycled) bitmap.recycle()
-            runCatching(onFinished)
-                .onFailure { Log.e(TAG, "OCR completion callback failed", it) }
+            runCatching(onFinished).onFailure { Log.e(TAG, "OCR completion callback failed", it) }
         }
     }
 
@@ -123,24 +116,17 @@ object ScreenAnalyzer {
                     x = left + template.width / 2f,
                     y = top + template.height / 2f,
                     confidence = best.maxVal,
-                    left = left,
-                    top = top,
-                    right = left + template.width,
-                    bottom = top + template.height
+                    left = left, top = top,
+                    right = left + template.width, bottom = top + template.height
                 )
-                // Suppress this template-sized neighborhood so one icon is not
-                // reported repeatedly from adjacent response-map pixels.
                 val region = TemplateMatchSelection.suppressionRegion(
                     left, top, template.width, template.height, result.cols(), result.rows()
                 ) ?: continue
                 val suppressed = result.submat(
                     org.opencv.core.Rect(region.left, region.top, region.width, region.height)
                 )
-                try {
-                    suppressed.setTo(org.opencv.core.Scalar(-1.0))
-                } finally {
-                    suppressed.release()
-                }
+                try { suppressed.setTo(org.opencv.core.Scalar(-1.0)) }
+                finally { suppressed.release() }
             }
             matches
         } catch (error: Exception) {
