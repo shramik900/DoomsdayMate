@@ -7,14 +7,21 @@ import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
+import android.graphics.Rect
+import android.text.Html
 import android.util.Log
 import com.googlecode.tesseract.android.TessBaseAPI
 import java.io.File
 import kotlin.math.roundToInt
 
+data class RussianOcrResult(
+    val text: String,
+    val regions: List<DetectedTextRegion>
+)
+
 /**
  * Offline Russian OCR. Tries the original frame and a grayscale, enlarged,
- * contrast-enhanced copy. Separate page layouts help with dense game UI.
+ * contrast-enhanced copy. hOCR word boxes provide coordinates for Cyrillic UI labels.
  */
 object RussianOcrEngine {
     private const val TAG = "DoomsdayRussianOCR"
@@ -24,8 +31,14 @@ object RussianOcrEngine {
     private const val MAX_PREPARED_DIMENSION = 2400
 
     @Synchronized
-    fun recognize(context: Context, bitmap: Bitmap): String {
-        if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return ""
+    fun recognize(context: Context, bitmap: Bitmap): String =
+        recognizeWithRegions(context, bitmap).text
+
+    @Synchronized
+    fun recognizeWithRegions(context: Context, bitmap: Bitmap): RussianOcrResult {
+        if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) {
+            return RussianOcrResult("", emptyList())
+        }
         val root = File(context.filesDir, DATA_DIR)
         val tessdata = File(root, MODEL_DIR)
         val model = File(tessdata, MODEL_FILE)
@@ -39,29 +52,36 @@ object RussianOcrEngine {
             }
 
             prepared = prepareForRussianOcr(bitmap)
-            val candidates = listOf(
-                recognizeWithMode(root, bitmap, TessBaseAPI.PageSegMode.PSM_AUTO),
-                recognizeWithMode(root, prepared, TessBaseAPI.PageSegMode.PSM_AUTO),
-                recognizeWithMode(root, prepared, TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
+            val originalPass = recognizeWithMode(root, bitmap, TessBaseAPI.PageSegMode.PSM_AUTO)
+            val preparedPass = recognizeWithMode(
+                root, prepared, TessBaseAPI.PageSegMode.PSM_AUTO, includeWordBoxes = true
             )
-            val selected = RussianOcrTextQuality.best(*candidates.toTypedArray())
+            val sparsePass = recognizeWithMode(
+                root, prepared, TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT
+            )
+            val selected = listOf(originalPass, preparedPass, sparsePass)
+                .filter { it.text.isNotBlank() }
+                .maxByOrNull { RussianOcrTextQuality.score(it.text) }
+            val text = selected?.text.orEmpty()
+            val regions = if (selected === preparedPass) {
+                mapPreparedRegions(preparedPass.regions, bitmap, prepared)
+            } else {
+                emptyList()
+            }
             Log.d(
                 TAG,
-                "Russian OCR selected ${selected.length} chars from ${candidates.count { it.isNotBlank() }} candidates"
+                "Russian OCR selected ${text.length} chars and ${regions.size} word regions"
             )
-            selected
+            RussianOcrResult(text, regions)
         } catch (error: Exception) {
             Log.e(TAG, "Russian OCR failed", error)
-            ""
+            RussianOcrResult("", emptyList())
         } finally {
             prepared?.takeIf { !it.isRecycled }?.recycle()
         }
     }
 
-    /**
-     * Enlarges small UI text and increases foreground/background separation.
-     * The original screenshot is kept untouched and is also OCRed as a fallback.
-     */
+    /** Enlarges small UI text and increases foreground/background separation. */
     private fun prepareForRussianOcr(source: Bitmap): Bitmap {
         val scale = minOf(
             1.5f,
@@ -73,10 +93,10 @@ object RussianOcrEngine {
         val canvas = Canvas(output)
         canvas.drawColor(Color.WHITE)
 
+        val contrast = 1.28f
+        val offset = 128f * (1f - contrast)
         val matrix = ColorMatrix().apply {
             setSaturation(0f)
-            val contrast = 1.28f
-            val offset = 128f * (1f - contrast)
             postConcat(
                 ColorMatrix(
                     floatArrayOf(
@@ -91,23 +111,71 @@ object RussianOcrEngine {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
             colorFilter = ColorMatrixColorFilter(matrix)
         }
-        canvas.drawBitmap(source, null, android.graphics.Rect(0, 0, width, height), paint)
+        canvas.drawBitmap(source, null, Rect(0, 0, width, height), paint)
         return output
     }
 
-    private fun recognizeWithMode(root: File, bitmap: Bitmap, mode: Int): String {
+    private fun recognizeWithMode(
+        root: File,
+        bitmap: Bitmap,
+        mode: Int,
+        includeWordBoxes: Boolean = false
+    ): OcrPass {
         val api = TessBaseAPI()
         return try {
             if (!api.init(root.absolutePath, "rus")) {
                 Log.e(TAG, "Could not initialize Russian Tesseract model")
-                ""
+                OcrPass("", emptyList())
             } else {
                 api.setPageSegMode(mode)
                 api.setImage(bitmap)
-                api.getUTF8Text().orEmpty().trim()
+                val text = api.getUTF8Text().orEmpty().trim()
+                val regions = if (includeWordBoxes) parseWordBoxes(api.getHOCRText(0).orEmpty()) else emptyList()
+                OcrPass(text, regions)
             }
         } finally {
             api.recycle()
         }
     }
+
+    private fun parseWordBoxes(hocr: String): List<DetectedTextRegion> {
+        val spanRegex = Regex("(?is)<span\\b([^>]*)>(.*?)</span>")
+        val classRegex = Regex("(?i)class=['\"][^'\"]*ocrx_word[^'\"]*['\"]")
+        val bboxRegex = Regex("(?i)title=['\"][^'\"]*bbox\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)\\s+(\\d+)")
+        return spanRegex.findAll(hocr).mapNotNull { match ->
+            val attributes = match.groupValues[1]
+            if (!classRegex.containsMatchIn(attributes)) return@mapNotNull null
+            val bounds = bboxRegex.find(attributes) ?: return@mapNotNull null
+            val left = bounds.groupValues[1].toIntOrNull() ?: return@mapNotNull null
+            val top = bounds.groupValues[2].toIntOrNull() ?: return@mapNotNull null
+            val right = bounds.groupValues[3].toIntOrNull() ?: return@mapNotNull null
+            val bottom = bounds.groupValues[4].toIntOrNull() ?: return@mapNotNull null
+            val word = Html.fromHtml(match.groupValues[2], Html.FROM_HTML_MODE_LEGACY)
+                .toString().trim()
+            if (word.isBlank() || right <= left || bottom <= top) return@mapNotNull null
+            DetectedTextRegion(word, left, top, right, bottom)
+        }.toList()
+    }
+
+    private fun mapPreparedRegions(
+        regions: List<DetectedTextRegion>,
+        original: Bitmap,
+        prepared: Bitmap
+    ): List<DetectedTextRegion> {
+        val scaleX = prepared.width.toFloat() / original.width
+        val scaleY = prepared.height.toFloat() / original.height
+        return regions.mapNotNull { region ->
+            val left = (region.left / scaleX).toInt().coerceIn(0, original.width)
+            val top = (region.top / scaleY).toInt().coerceIn(0, original.height)
+            val right = (region.right / scaleX).roundToInt().coerceIn(0, original.width)
+            val bottom = (region.bottom / scaleY).roundToInt().coerceIn(0, original.height)
+            if (right <= left || bottom <= top) null
+            else region.copy(left = left, top = top, right = right, bottom = bottom)
+        }
+    }
+
+    private data class OcrPass(
+        val text: String,
+        val regions: List<DetectedTextRegion>
+    )
 }
