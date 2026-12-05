@@ -47,7 +47,7 @@ class VisualTemplateAssetVerifierTest {
     @Test
     fun rejectsChangedBytesBySha256() {
         val original = pngBytes()
-        val changed = original.copyOf().also { it[it.lastIndex] = 1 }
+        val changed = original.copyOf().also { it[it.lastIndex] = 2 }
         val result = VisualTemplateAssetVerifier.verify(record(original), changed)
         assertTrue(result.errors.contains("template_asset_sha256_mismatch"))
         assertFalse(result.eligibleForRecognition)
