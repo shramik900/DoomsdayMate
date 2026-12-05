@@ -24,7 +24,27 @@ data class ButtonCandidate(
 
 object ButtonCandidateDetector {
     private val knownLabels = listOf(
-        "Собрать", "Collect", "Claim", "Получить", "Забрать", "Gather"
+        "Собрать", "Collect",
+        "Claim", "Получить", "Забрать", "Gather",
+        "Исследовать", "Research",
+        "Улучшить", "Upgrade",
+        "Строить", "Build",
+        "Тренировать", "Train",
+        "Лечить", "Heal",
+        "Отправить", "Send",
+        "Открыть", "Open",
+        "Продолжить", "Continue",
+        "Бесплатно", "Free",
+        "Ускорить", "Speed Up",
+        "Разведать", "Scout",
+        "Атаковать", "Attack",
+        "Помощь", "Help",
+        "Принять", "Accept",
+        "Подтвердить", "Confirm",
+        "Завершить", "Complete",
+        "Активировать", "Activate",
+        "Войти", "Enter",
+        "Отмена", "Cancel"
     )
 
     fun detect(regions: List<DetectedTextRegion>, screenWidth: Int, screenHeight: Int): List<ButtonCandidate> {
@@ -36,15 +56,14 @@ object ButtonCandidateDetector {
             if (!boundsValid) return@mapNotNull null
 
             val normalized = normalize(region.text)
-            val label = knownLabels.firstOrNull { target ->
-                normalized == normalize(target) ||
-                    normalized.contains(" ${normalize(target)} ") ||
-                    normalized.startsWith("${normalize(target)} ") ||
-                    normalized.endsWith(" ${normalize(target)}")
+            val tokens = normalized.split(' ').filter { it.isNotBlank() }
+            val matched = knownLabels.firstOrNull { target ->
+                val targetTokens = normalize(target).split(' ')
+                containsPhrase(tokens, targetTokens)
             } ?: return@mapNotNull null
 
             ButtonCandidate(
-                label = label,
+                label = matched,
                 centerX = region.left + (region.right - region.left) / 2,
                 centerY = region.top + (region.bottom - region.top) / 2,
                 left = region.left,
@@ -53,6 +72,50 @@ object ButtonCandidateDetector {
                 bottom = region.bottom
             )
         }.distinctBy { "${it.label}:${it.centerX}:${it.centerY}" }
+    }
+
+    private fun containsPhrase(tokens: List<String>, target: List<String>): Boolean {
+        if (target.isEmpty() || tokens.size < target.size) return false
+        return tokens.indices.any { start ->
+            if (start + target.size > tokens.size) return@any false
+            target.indices.all { offset ->
+                val actual = tokens[start + offset]
+                val expected = target[offset]
+                actual == expected || isLikelyOcrTypo(actual, expected)
+            }
+        }
+    }
+
+    /**
+     * Allows one character substitution/insertion/deletion only for long words.
+     * Short labels stay exact to avoid turning ordinary UI text into button hints.
+     */
+    private fun isLikelyOcrTypo(actual: String, expected: String): Boolean {
+        if (actual.length < 6 || expected.length < 6) return false
+        if (kotlin.math.abs(actual.length - expected.length) > 1) return false
+        return editDistanceAtMostOne(actual, expected)
+    }
+
+    private fun editDistanceAtMostOne(first: String, second: String): Boolean {
+        var i = 0
+        var j = 0
+        var edits = 0
+        while (i < first.length && j < second.length) {
+            if (first[i] == second[j]) {
+                i++
+                j++
+            } else {
+                edits++
+                if (edits > 1) return false
+                when {
+                    first.length > second.length -> i++
+                    second.length > first.length -> j++
+                    else -> { i++; j++ }
+                }
+            }
+        }
+        if (i < first.length || j < second.length) edits++
+        return edits <= 1
     }
 
     private fun normalize(value: String): String =
