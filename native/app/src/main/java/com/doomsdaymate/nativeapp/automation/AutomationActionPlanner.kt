@@ -29,7 +29,7 @@ object AutomationActionPlanner {
         nowElapsedMs: Long
     ): List<PlannedItem> {
         return requests.map { request ->
-            val decision = SafeActionGate.evaluate(
+            val decision = SafeActionGate.evaluateForPlanning(
                 request.action,
                 SafeActionGate.Context(
                     gameIsForeground = gameIsForeground,

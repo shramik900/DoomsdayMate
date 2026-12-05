@@ -32,14 +32,30 @@ object SafeActionGate {
         data class Block(val reason: String) : Decision()
     }
 
-    fun evaluate(action: ActionType, context: Context): Decision {
+    /**
+     * Evaluates whether an action may be proposed in a plan. Planning never
+     * dispatches gestures, so user confirmation is intentionally checked only
+     * by [evaluate] at the final execution boundary.
+     */
+    fun evaluateForPlanning(action: ActionType, context: Context): Decision =
+        evaluateInternal(action, context, requireUserConfirmation = false)
+
+    /** Final execution check: explicit confirmation is mandatory. */
+    fun evaluate(action: ActionType, context: Context): Decision =
+        evaluateInternal(action, context, requireUserConfirmation = true)
+
+    private fun evaluateInternal(
+        action: ActionType,
+        context: Context,
+        requireUserConfirmation: Boolean
+    ): Decision {
         if (!context.gameIsForeground) return Decision.Block("Игра не на переднем плане")
         if (!context.homeScreenVerified ||
             context.verifiedScreen?.isFreshFor(context.foregroundPackage, context.nowElapsedMs) != true
         ) {
             return Decision.Block("Экран игры не подтверждён или проверка устарела")
         }
-        if (!context.userConfirmed) {
+        if (requireUserConfirmation && !context.userConfirmed) {
             return Decision.Block("Нужно явное подтверждение пользователя")
         }
         if (action == ActionType.RECALL_SQUAD) {
