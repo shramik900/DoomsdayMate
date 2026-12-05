@@ -34,18 +34,12 @@ object VisualEvidenceFusion {
             val buttonHeight = button.bottom - button.top
             if (buttonWidth <= 0 || buttonHeight <= 0) return@mapNotNull null
 
-            val tolerance = max(24, buttonHeight * 2)
+            // Require overlap or a small rectangle-to-rectangle gap to reduce nearby false matches.
+            val tolerance = max(12, buttonHeight / 2)
             val nearest = colors.mapNotNull { color ->
-                val dx = when {
-                    button.centerX < color.left -> color.left - button.centerX
-                    button.centerX > color.right -> button.centerX - color.right
-                    else -> 0
-                }
-                val dy = when {
-                    button.centerY < color.top -> color.top - button.centerY
-                    button.centerY > color.bottom -> button.centerY - color.bottom
-                    else -> 0
-                }
+                if (color.confidence < 0.45f || color.sampledPixels < 4) return@mapNotNull null
+                val dx = max(0, max(button.left - color.right, color.left - button.right))
+                val dy = max(0, max(button.top - color.bottom, color.top - button.bottom))
                 val distance = sqrt(dx.toDouble() * dx + dy.toDouble() * dy)
                 if (distance > tolerance) null else color to distance
             }.minByOrNull { it.second } ?: return@mapNotNull null

@@ -52,4 +52,22 @@ class VisualEvidenceFusionTest {
         assertEquals(2, VisualEvidenceFusion.associate(buttons, colors, 2).size)
         assertTrue(VisualEvidenceFusion.associate(buttons, colors, 0).isEmpty())
     }
+    @Test
+    fun ignoresNearbyButSeparateColorPatchOutsideTightTolerance() {
+        val button = ButtonCandidate("Улучшить", 100, 100, 75, 90, 125, 110)
+        val color = ColorCueDetector.Candidate(
+            ColorCueDetector.Kind.RED, 145, 90, 175, 110, 0.9f, 20
+        )
+        assertTrue(VisualEvidenceFusion.associate(listOf(button), listOf(color)).isEmpty())
+    }
+
+    @Test
+    fun ignoresLowConfidenceColorNoise() {
+        val button = ButtonCandidate("Собрать", 100, 100, 75, 90, 125, 110)
+        val color = ColorCueDetector.Candidate(
+            ColorCueDetector.Kind.YELLOW, 70, 85, 130, 115, 0.2f, 20
+        )
+        assertTrue(VisualEvidenceFusion.associate(listOf(button), listOf(color)).isEmpty())
+    }
+
 }
