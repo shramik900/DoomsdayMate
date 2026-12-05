@@ -43,6 +43,7 @@ object RussianOcrEngine {
         val tessdata = File(root, MODEL_DIR)
         val model = File(tessdata, MODEL_FILE)
         var prepared: Bitmap? = null
+        var thresholded: Bitmap? = null
         return try {
             if (!model.exists() || model.length() < 1_000_000L) {
                 tessdata.mkdirs()
@@ -52,22 +53,32 @@ object RussianOcrEngine {
             }
 
             prepared = prepareForRussianOcr(bitmap)
-            val originalPass = recognizeWithMode(root, bitmap, TessBaseAPI.PageSegMode.PSM_AUTO)
-            val preparedPass = recognizeWithMode(
-                root, prepared, TessBaseAPI.PageSegMode.PSM_AUTO, includeWordBoxes = true
+            thresholded = createThresholdVariant(prepared)
+            val candidates = listOf(
+                OcrCandidate(bitmap, recognizeWithMode(root, bitmap, TessBaseAPI.PageSegMode.PSM_AUTO)),
+                OcrCandidate(
+                    prepared,
+                    recognizeWithMode(root, prepared, TessBaseAPI.PageSegMode.PSM_AUTO, includeWordBoxes = true)
+                ),
+                OcrCandidate(
+                    prepared,
+                    recognizeWithMode(root, prepared, TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
+                ),
+                OcrCandidate(
+                    thresholded,
+                    recognizeWithMode(root, thresholded, TessBaseAPI.PageSegMode.PSM_AUTO, includeWordBoxes = true)
+                ),
+                OcrCandidate(
+                    thresholded,
+                    recognizeWithMode(root, thresholded, TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
+                )
             )
-            val sparsePass = recognizeWithMode(
-                root, prepared, TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT
-            )
-            val selected = listOf(originalPass, preparedPass, sparsePass)
-                .filter { it.text.isNotBlank() }
-                .maxByOrNull { RussianOcrTextQuality.score(it.text) }
-            val text = selected?.text.orEmpty()
-            val regions = if (selected === preparedPass) {
-                mapPreparedRegions(preparedPass.regions, bitmap, prepared)
-            } else {
-                emptyList()
-            }
+            val selected = candidates.filter { it.pass.text.isNotBlank() }
+                .maxByOrNull { RussianOcrTextQuality.score(it.pass.text) }
+            val text = selected?.pass?.text.orEmpty()
+            val regions = selected?.let {
+                mapPreparedRegions(it.pass.regions, bitmap, it.source)
+            }.orEmpty()
             Log.d(
                 TAG,
                 "Russian OCR selected ${text.length} chars and ${regions.size} word regions"
@@ -78,7 +89,28 @@ object RussianOcrEngine {
             RussianOcrResult("", emptyList())
         } finally {
             prepared?.takeIf { !it.isRecycled }?.recycle()
+            thresholded?.takeIf { !it.isRecycled }?.recycle()
         }
+    }
+
+    /**
+     * Adds a black-on-white threshold candidate for tiny labels over textured
+     * backgrounds. Original and grayscale candidates remain available so
+     * thresholding cannot erase useful colored or anti-aliased text.
+     */
+    private fun createThresholdVariant(source: Bitmap): Bitmap {
+        val output = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        val pixels = IntArray(source.width * source.height)
+        source.getPixels(pixels, 0, source.width, 0, 0, source.width, source.height)
+        for (index in pixels.indices) {
+            val color = pixels[index]
+            val luminance = Color.red(color) * 0.299f +
+                Color.green(color) * 0.587f + Color.blue(color) * 0.114f
+            val value = if (luminance >= 164f) 255 else 0
+            pixels[index] = Color.rgb(value, value, value)
+        }
+        output.setPixels(pixels, 0, source.width, 0, 0, source.width, source.height)
+        return output
     }
 
     /** Enlarges small UI text and increases foreground/background separation. */
@@ -178,4 +210,6 @@ object RussianOcrEngine {
         val text: String,
         val regions: List<DetectedTextRegion>
     )
+
+    private data class OcrCandidate(val source: Bitmap, val pass: OcrPass)
 }
