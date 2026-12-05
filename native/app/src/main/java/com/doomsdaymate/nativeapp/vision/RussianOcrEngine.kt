@@ -7,8 +7,9 @@ import com.googlecode.tesseract.android.TessBaseAPI
 import java.io.File
 
 /**
- * Offline Russian OCR backed by Tesseract. The rus.traineddata model is packaged
- * into the APK by the Gradle preBuild task and copied to app-private storage once.
+ * Offline Russian OCR. Two page layouts are tried because game screens contain
+ * both large UI labels and scattered small counters; the more Cyrillic-readable
+ * result is returned.
  */
 object RussianOcrEngine {
     private const val TAG = "DoomsdayRussianOCR"
@@ -35,9 +36,14 @@ object RussianOcrEngine {
                     Log.e(TAG, "Could not initialize Russian Tesseract model")
                     ""
                 } else {
-                    api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
                     api.setImage(bitmap)
-                    api.getUTF8Text().orEmpty().trim()
+                    api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
+                    val automatic = api.getUTF8Text().orEmpty()
+                    api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
+                    val sparse = api.getUTF8Text().orEmpty()
+                    val selected = RussianOcrTextQuality.best(automatic, sparse)
+                    Log.d(TAG, "Russian OCR selected ${selected.length} chars from two layouts")
+                    selected
                 }
             } finally {
                 api.recycle()
