@@ -31,6 +31,7 @@ class DlsMateOverlayService : Service() {
     private var latestRecognizedText: String = ""
     private var latestButtonCandidates: String = ""
     private var latestColorCues: String = ""
+    private var latestVisualEvidence: String = ""
     private var receiverRegistered = false
 
     private val recognitionReceiver = object : BroadcastReceiver() {
@@ -47,6 +48,9 @@ class DlsMateOverlayService : Service() {
             }
             intent.getStringExtra(ScreenCaptureService.EXTRA_COLOR_CUES)?.let {
                 latestColorCues = it
+            }
+            intent.getStringExtra(ScreenCaptureService.EXTRA_VISUAL_EVIDENCE)?.let {
+                latestVisualEvidence = it
             }
             refreshRecognitionViews()
         }
@@ -229,13 +233,28 @@ class DlsMateOverlayService : Service() {
                     "Цветовая область-кандидат: ${parts[0]} (x=${parts[1]}–${parts[3]}, y=${parts[2]}–${parts[4]}, уверенность ${parts[5]})"
                 } else "Цветовой кандидат: $row"
             }
+        val visualEvidenceSummary = latestVisualEvidence
+            .split('\n')
+            .filter { it.isNotBlank() }
+            .take(4)
+            .joinToString("\n") { row ->
+                val parts = row.split('|')
+                if (parts.size == 3) {
+                    "Рядом с «${parts[0]}» обнаружен цвет: ${parts[1]} (близость ${parts[2]})"
+                } else "Связанный визуальный признак: $row"
+            }
         val textSummary = if (latestRecognizedText.isBlank()) {
             "Ожидаю текст с экрана. Включите захват экрана в основном приложении."
         } else {
             "Распознанный текст:\n" + latestRecognizedText.take(500)
         }
-        recognitionTextView?.text = listOf(textSummary, buttonSummary, colorSummary)
-            .filter { it.isNotBlank() }
+        recognitionTextView?.text = listOf(
+            textSummary,
+            buttonSummary,
+            colorSummary,
+            visualEvidenceSummary,
+            "Цвет и близость — только подсказки, не команда для нажатия."
+        ).filter { it.isNotBlank() }
             .joinToString("\n\n")
     }
 

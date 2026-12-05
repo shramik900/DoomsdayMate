@@ -97,6 +97,7 @@ class ScreenCaptureService : Service() {
                     padded.copyPixelsFromBuffer(plane.buffer)
                     val frame = Bitmap.createBitmap(padded, 0, 0, image.width, image.height)
                     padded.recycle()
+                    var detectedButtons = emptyList<com.doomsdaymate.nativeapp.vision.ButtonCandidate>()
                     ScreenAnalyzer.analyze(
                         context = this,
                         bitmap = frame,
@@ -132,6 +133,7 @@ class ScreenCaptureService : Service() {
                             val candidates = com.doomsdaymate.nativeapp.vision.ButtonCandidateDetector.detect(
                                 regions, frame.width, frame.height
                             )
+                            detectedButtons = candidates
                             val encoded = candidates.joinToString("\n") {
                                 "${it.label}|${it.centerX}|${it.centerY}"
                             }
@@ -149,6 +151,16 @@ class ScreenCaptureService : Service() {
                                 Intent(ACTION_OCR_RESULT)
                                     .setPackage(packageName)
                                     .putExtra(EXTRA_COLOR_CUES, encoded)
+                            )
+                            val associations = com.doomsdaymate.nativeapp.vision.VisualEvidenceFusion
+                                .associate(detectedButtons, cues)
+                            val evidence = associations.joinToString("\n") {
+                                "${it.label}|${it.colorKind.label}|${"%.2f".format(java.util.Locale.US, it.proximity)}"
+                            }
+                            sendBroadcast(
+                                Intent(ACTION_OCR_RESULT)
+                                    .setPackage(packageName)
+                                    .putExtra(EXTRA_VISUAL_EVIDENCE, evidence)
                             )
                         },
                         onFinished = { analyzing.set(false) }
@@ -209,5 +221,6 @@ class ScreenCaptureService : Service() {
         const val EXTRA_SCREEN_STATE = "screen_state"
         const val EXTRA_BUTTON_CANDIDATES = "button_candidates"
         const val EXTRA_COLOR_CUES = "color_cues"
+        const val EXTRA_VISUAL_EVIDENCE = "visual_evidence"
     }
 }
