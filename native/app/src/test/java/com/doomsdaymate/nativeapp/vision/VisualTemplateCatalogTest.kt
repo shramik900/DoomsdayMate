@@ -14,6 +14,7 @@ class VisualTemplateCatalogTest {
         templateId = "home.header.v1",
         screenId = "home",
         objectLabel = "Верхняя панель главного экрана",
+        objectClass = VisualObjectClass.SCREEN_PANEL,
         assetPath = "visual-templates/home/header.png",
         gameVersion = "1.36.0",
         locale = "ru",
@@ -105,4 +106,30 @@ class VisualTemplateCatalogTest {
         assertTrue(result.errors.isEmpty())
         assertFalse(result.eligibleForRecognition)
     }
+    @Test
+    fun unknownVisualClassCannotEnterRecognitionCatalog() {
+        val result = VisualTemplateCatalog.validate(
+            record().copy(objectClass = VisualObjectClass.UNKNOWN)
+        )
+        assertFalse(result.eligibleForRecognition)
+        assertTrue(result.errors.contains("unknown_visual_object_class"))
+    }
+
+    @Test
+    fun visualClassesCoverDistinctGameImageTypes() {
+        val classes = listOf(
+            VisualObjectClass.UI_ICON,
+            VisualObjectClass.RESOURCE_ICON,
+            VisualObjectClass.BUILDING,
+            VisualObjectClass.CHARACTER,
+            VisualObjectClass.HERO_PORTRAIT,
+            VisualObjectClass.MAP_MARKER,
+            VisualObjectClass.BUTTON,
+            VisualObjectClass.EVENT_BADGE,
+            VisualObjectClass.SCREEN_PANEL
+        )
+        assertEquals(classes.size, classes.distinct().size)
+        assertFalse(classes.contains(VisualObjectClass.UNKNOWN))
+    }
+
 }
