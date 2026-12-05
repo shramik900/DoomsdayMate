@@ -12,12 +12,21 @@ object GameScreenClassifier {
         HEROES_CANDIDATE, ALLIANCE_CANDIDATE, RESEARCH_CANDIDATE, EVENTS_CANDIDATE, UNKNOWN
     }
 
-    private val loadingSignals = listOf("инициализац", "обработано данных", "загрузка", "loading", "connecting", "подключение")
+    private val loadingSignalPatterns = listOf(
+        Regex("""(?<![\p{L}\p{N}])инициализац[\p{L}]*"""),
+        Regex("""(?<![\p{L}\p{N}])обработано\s+данных"""),
+        Regex("""(?<![\p{L}\p{N}])загрузк[\p{L}]*"""),
+        Regex("""(?<![\p{L}\p{N}])loading(?![\p{L}\p{N}])"""),
+        Regex("""(?<![\p{L}\p{N}])connecting(?![\p{L}\p{N}])"""),
+        Regex("""(?<![\p{L}\p{N}])подключени[\p{L}]*""")
+    )
+    private val progressPattern = Regex("""\b\d{1,3}\s*%""")
     private val doomsdayTitlePattern = Regex("""\bdoom[a-z]*day\b""")
     private val lastSurvivorsPattern = Regex("""\blast\b""")
     private val survivorsPattern = Regex("""\bsurvi[a-z]*or[a-z]*\b""")
     private val publisherPattern = Regex("""\blegendary\b""")
 
+    // The home screen needs three independent menu labels, not just two generic words.
     private val homeSignalPatterns = listOf(
         Regex("""(?<![\p{L}\p{N}])альянс[\p{L}\p{N}]*"""),
         Regex("""(?<![\p{L}\p{N}])геро[\p{L}\p{N}]*"""),
@@ -90,12 +99,15 @@ object GameScreenClassifier {
             .trim()
         if (text.isBlank()) return State.UNKNOWN
 
-        val hasProgress = Regex("""\b\d{1,3}\s*%""").containsMatchIn(text)
+        val hasLoadingSignal = loadingSignalPatterns.any { it.containsMatchIn(text) }
+        val hasProgress = progressPattern.containsMatchIn(text)
         val hasSplashIdentity = doomsdayTitlePattern.containsMatchIn(text) &&
             lastSurvivorsPattern.containsMatchIn(text) &&
             survivorsPattern.containsMatchIn(text) &&
             publisherPattern.containsMatchIn(text)
-        if (loadingSignals.any(text::contains) || (hasProgress && text.length < 180) || hasSplashIdentity) return State.LOADING
+
+        // A percentage by itself is common in game HUDs and must not mean "loading".
+        if (hasLoadingSignal || (hasProgress && hasLoadingSignal) || hasSplashIdentity) return State.LOADING
 
         val scored = specificScreenSignals.map { signal ->
             signal to signal.patterns.count { it.containsMatchIn(text) }
@@ -106,6 +118,10 @@ object GameScreenClassifier {
             return if (winners.size == 1) winners.single().first.state else State.UNKNOWN
         }
 
-        return if (homeSignalPatterns.count { it.containsMatchIn(text) } >= 2) State.HOME_CANDIDATE else State.UNKNOWN
+        return if (homeSignalPatterns.count { it.containsMatchIn(text) } >= 3) {
+            State.HOME_CANDIDATE
+        } else {
+            State.UNKNOWN
+        }
     }
 }

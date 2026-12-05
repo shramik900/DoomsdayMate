@@ -137,4 +137,24 @@ class GameScreenClassifierTest {
     fun oneSpecificLabelIsNotEnoughToClassify() {
         assertEquals(GameScreenClassifier.State.UNKNOWN, GameScreenClassifier.classify("Разведка"))
     }
+    @Test
+    fun hudPercentageAloneIsNotMistakenForLoading() {
+        assertEquals(GameScreenClassifier.State.UNKNOWN, GameScreenClassifier.classify("Здоровье 45%"))
+    }
+
+    @Test
+    fun unrelatedTextWithPercentageAndNumbersIsNotLoading() {
+        assertEquals(GameScreenClassifier.State.UNKNOWN, GameScreenClassifier.classify("Уровень 45% Сила 1200"))
+    }
+
+    @Test
+    fun twoGenericMenuWordsAreNotEnoughForHomeScreen() {
+        assertEquals(GameScreenClassifier.State.UNKNOWN, GameScreenClassifier.classify("Герои Карта"))
+    }
+
+    @Test
+    fun loadingKeywordWithProgressIsRecognized() {
+        assertEquals(GameScreenClassifier.State.LOADING, GameScreenClassifier.classify("Загрузка ресурсов 45%"))
+    }
+
 }
