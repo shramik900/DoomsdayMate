@@ -43,9 +43,46 @@ class ButtonCandidateDetectorTest {
     }
 
     @Test
+    fun recognizesExpandedGameActions() {
+        val result = ButtonCandidateDetector.detect(
+            listOf(
+                DetectedTextRegion("Исследовать", 10, 20, 110, 60),
+                DetectedTextRegion("Upgrade", 120, 20, 240, 60),
+                DetectedTextRegion("Speed Up", 250, 20, 350, 60)
+            ),
+            500,
+            900
+        )
+        assertEquals(listOf("Исследовать", "Upgrade", "Speed Up"), result.map { it.label })
+    }
+
+    @Test
+    fun toleratesOneOcrCharacterErrorInLongButtonLabel() {
+        val result = ButtonCandidateDetector.detect(
+            listOf(DetectedTextRegion("Исследоватъ", 10, 20, 150, 60)),
+            500,
+            900
+        )
+        assertEquals(listOf("Исследовать"), result.map { it.label })
+    }
+
+    @Test
     fun ignoresWordsEmbeddedInsideOtherWords() {
         val result = ButtonCandidateDetector.detect(
             listOf(DetectedTextRegion("Collected", 10, 20, 110, 60)),
+            500,
+            900
+        )
+        assertTrue(result.isEmpty())
+    }
+
+    @Test
+    fun doesNotFuzzyMatchShortLabelsOrMultipleErrors() {
+        val result = ButtonCandidateDetector.detect(
+            listOf(
+                DetectedTextRegion("Clalm", 10, 20, 110, 60),
+                DetectedTextRegion("Исслдовать", 120, 20, 240, 60)
+            ),
             500,
             900
         )
