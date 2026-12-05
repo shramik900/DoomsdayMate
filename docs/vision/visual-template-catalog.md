@@ -10,7 +10,7 @@ a fresh capture before any later action policy can consider a screen verified.
 Each template record stores:
 
 - stable `templateId` and `screenId`;
-- human-readable object label and relative asset path under `visual-templates/`;
+- human-readable object label, semantic `objectClass`, and relative asset path under `visual-templates/`;
 - exact Doomsday: Last Survivors game version and optional locale;
 - source kind, source name, HTTPS source URL, and source version/date;
 - SHA-256 of the exact image bytes;
@@ -19,6 +19,10 @@ Each template record stores:
 
 The Kotlin model and validation rules live in
 `native/app/src/main/java/com/doomsdaymate/nativeapp/vision/VisualTemplateCatalog.kt`.
+
+## Visual object classes
+
+Every runtime template must be assigned one explicit class: `UI_ICON`, `RESOURCE_ICON`, `BUILDING`, `CHARACTER`, `HERO_PORTRAIT`, `MAP_MARKER`, `BUTTON`, `EVENT_BADGE`, or `SCREEN_PANEL`. `UNKNOWN` is documentation-only and is rejected for recognition. This separates visually similar but semantically different objects and makes later class-specific matching and QA possible.
 
 ## Sources, including other bots
 
