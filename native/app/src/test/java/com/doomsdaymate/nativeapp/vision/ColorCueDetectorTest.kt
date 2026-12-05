@@ -19,6 +19,14 @@ class ColorCueDetectorTest {
     }
 
     @Test
+    fun classifiesBlueGreenPurpleAndOrangeGameAccents() {
+        assertEquals(ColorCueDetector.Kind.BLUE, ColorCueDetector.classifyPixel(Color.rgb(35, 95, 220)))
+        assertEquals(ColorCueDetector.Kind.GREEN, ColorCueDetector.classifyPixel(Color.rgb(35, 190, 65)))
+        assertEquals(ColorCueDetector.Kind.PURPLE, ColorCueDetector.classifyPixel(Color.rgb(155, 55, 190)))
+        assertEquals(ColorCueDetector.Kind.ORANGE, ColorCueDetector.classifyPixel(Color.rgb(230, 125, 35)))
+    }
+
+    @Test
     fun ignoresNeutralAndAmbiguousPixels() {
         assertEquals(null, ColorCueDetector.classifyPixel(Color.rgb(80, 110, 145)))
         assertEquals(null, ColorCueDetector.classifyPixel(Color.rgb(170, 130, 115)))

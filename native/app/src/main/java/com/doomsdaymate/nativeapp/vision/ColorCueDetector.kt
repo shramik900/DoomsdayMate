@@ -14,7 +14,11 @@ object ColorCueDetector {
     enum class Kind(val label: String) {
         RED("Красная область"),
         YELLOW("Жёлтая область"),
-        WHITE("Белая область")
+        WHITE("Белая область"),
+        BLUE("Синяя область"),
+        GREEN("Зелёная область"),
+        PURPLE("Фиолетовая область"),
+        ORANGE("Оранжевая область")
     }
 
     data class Candidate(
@@ -47,6 +51,10 @@ object ColorCueDetector {
                 red > blue * 1.30 && green > blue * 1.20 -> Kind.YELLOW
             red >= 222 && green >= 222 && blue >= 222 &&
                 max(red, max(green, blue)) - min(red, min(green, blue)) <= 24 -> Kind.WHITE
+            red >= 105 && blue >= 125 && red > green * 1.18 && blue > green * 1.18 -> Kind.PURPLE
+            blue >= 125 && blue > red * 1.22 && blue > green * 1.08 -> Kind.BLUE
+            green >= 105 && green > red * 1.16 && green > blue * 1.08 -> Kind.GREEN
+            red >= 165 && green >= 75 && red > green * 1.24 && green > blue * 1.18 -> Kind.ORANGE
             else -> null
         }
     }
