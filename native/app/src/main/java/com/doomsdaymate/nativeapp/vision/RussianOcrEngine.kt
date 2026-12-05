@@ -66,7 +66,7 @@ object RussianOcrEngine {
         val scale = minOf(
             1.5f,
             MAX_PREPARED_DIMENSION.toFloat() / maxOf(source.width, source.height)
-        ).coerceAtLeast(1f)
+        )
         val width = (source.width * scale).roundToInt().coerceAtLeast(1)
         val height = (source.height * scale).roundToInt().coerceAtLeast(1)
         val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
