@@ -20,6 +20,7 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
+import com.doomsdaymate.nativeapp.vision.ColorCueDetector
 import com.doomsdaymate.nativeapp.vision.GameScreenClassifier
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -140,6 +141,16 @@ class ScreenCaptureService : Service() {
                                     .putExtra(EXTRA_BUTTON_CANDIDATES, encoded)
                             )
                         },
+                        onColorCues = { cues ->
+                            val encoded = cues.joinToString("\n") {
+                                "${it.kind.label}|${it.left}|${it.top}|${it.right}|${it.bottom}|${"%.2f".format(java.util.Locale.US, it.confidence)}"
+                            }
+                            sendBroadcast(
+                                Intent(ACTION_OCR_RESULT)
+                                    .setPackage(packageName)
+                                    .putExtra(EXTRA_COLOR_CUES, encoded)
+                            )
+                        },
                         onFinished = { analyzing.set(false) }
                     )
                 }
@@ -197,5 +208,6 @@ class ScreenCaptureService : Service() {
         const val EXTRA_OCR_TEXT = "recognized_text"
         const val EXTRA_SCREEN_STATE = "screen_state"
         const val EXTRA_BUTTON_CANDIDATES = "button_candidates"
+        const val EXTRA_COLOR_CUES = "color_cues"
     }
 }
