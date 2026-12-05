@@ -87,35 +87,13 @@ object ButtonCandidateDetector {
     }
 
     /**
-     * Allows one character substitution/insertion/deletion only for long words.
-     * Short labels stay exact to avoid turning ordinary UI text into button hints.
+     * Allows one character substitution only for long words.
+     * Short labels and words with missing/extra characters stay exact to reduce false positives.
      */
     private fun isLikelyOcrTypo(actual: String, expected: String): Boolean {
         if (actual.length < 6 || expected.length < 6) return false
-        if (kotlin.math.abs(actual.length - expected.length) > 1) return false
-        return editDistanceAtMostOne(actual, expected)
-    }
-
-    private fun editDistanceAtMostOne(first: String, second: String): Boolean {
-        var i = 0
-        var j = 0
-        var edits = 0
-        while (i < first.length && j < second.length) {
-            if (first[i] == second[j]) {
-                i++
-                j++
-            } else {
-                edits++
-                if (edits > 1) return false
-                when {
-                    first.length > second.length -> i++
-                    second.length > first.length -> j++
-                    else -> { i++; j++ }
-                }
-            }
-        }
-        if (i < first.length || j < second.length) edits++
-        return edits <= 1
+        if (actual.length != expected.length) return false
+        return actual.indices.count { actual[it] != expected[it] } == 1
     }
 
     private fun normalize(value: String): String =
