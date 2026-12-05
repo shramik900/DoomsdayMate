@@ -46,17 +46,22 @@ object ScreenAnalyzer {
         }
         task.addOnSuccessListener { result ->
             val latinText = result.text
-            val russianText = RussianOcrEngine.recognize(context, bitmap)
-            val text = listOf(latinText, russianText).filter { it.isNotBlank() }.distinct().joinToString("\n")
-            Log.d(TAG, "OCR detected ${text.length} characters (Latin + Russian)")
+            val russianResult = RussianOcrEngine.recognizeWithRegions(context, bitmap)
+            val text = listOf(latinText, russianResult.text)
+                .filter { it.isNotBlank() }.distinct().joinToString("\n")
+            Log.d(
+                TAG,
+                "OCR detected ${text.length} characters and ${russianResult.regions.size} Russian word regions"
+            )
             runCatching { onText(text) }
                 .onFailure { Log.e(TAG, "OCR result callback failed", it) }
-            val regions = result.textBlocks.flatMap { block ->
+            val latinRegions = result.textBlocks.flatMap { block ->
                 block.lines.mapNotNull { line ->
                     val bounds = line.boundingBox ?: return@mapNotNull null
                     DetectedTextRegion(line.text, bounds.left, bounds.top, bounds.right, bounds.bottom)
                 }
             }
+            val regions = latinRegions + russianResult.regions
             runCatching { onRegions(regions) }
                 .onFailure { Log.e(TAG, "OCR region callback failed", it) }
         }.addOnFailureListener { error ->
