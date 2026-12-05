@@ -21,6 +21,24 @@ class GameScreenClassifierTest {
     }
 
     @Test
+    fun recognizesGameSplashWhenOcrMisreadsTitleAndMissesProgressLine() {
+        assertEquals(
+            GameScreenClassifier.State.LOADING,
+            GameScreenClassifier.classify(
+                "DOOMISDAY LAST SURVIYORS aT7-REE LEGENDARY TM © 2026 Legendary. All rights reserved."
+            )
+        )
+    }
+
+    @Test
+    fun doesNotTreatPartialGameTitleAsLoadingWithoutPublisherMark() {
+        assertEquals(
+            GameScreenClassifier.State.UNKNOWN,
+            GameScreenClassifier.classify("DOOMISDAY LAST SURVIYORS")
+        )
+    }
+
+    @Test
     fun doesNotGuessHomeScreenFromSingleWord() {
         assertEquals(
             GameScreenClassifier.State.UNKNOWN,
