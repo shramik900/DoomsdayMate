@@ -47,14 +47,16 @@ object ColorCueDetector {
 
         return when {
             red >= 145 && red > green * 1.32 && red > blue * 1.22 -> Kind.RED
-            red >= 155 && green >= 120 && blue <= 125 &&
-                red > blue * 1.30 && green > blue * 1.20 -> Kind.YELLOW
             red >= 222 && green >= 222 && blue >= 222 &&
                 max(red, max(green, blue)) - min(red, min(green, blue)) <= 24 -> Kind.WHITE
             red >= 105 && blue >= 125 && red > green * 1.18 && blue > green * 1.18 -> Kind.PURPLE
             blue >= 125 && blue > red * 1.22 && blue > green * 1.08 -> Kind.BLUE
             green >= 105 && green > red * 1.16 && green > blue * 1.08 -> Kind.GREEN
+            // Check orange before yellow: warm orange accents can otherwise be mislabeled yellow.
             red >= 165 && green >= 75 && red > green * 1.24 && green > blue * 1.18 -> Kind.ORANGE
+            // Require a distinctly bright yellow rather than muted brown/gray UI pixels.
+            red >= 155 && green >= 150 && blue <= 100 &&
+                red > blue * 1.30 && green > blue * 1.20 -> Kind.YELLOW
             else -> null
         }
     }
