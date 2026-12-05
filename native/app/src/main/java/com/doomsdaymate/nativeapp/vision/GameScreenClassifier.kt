@@ -22,6 +22,13 @@ object GameScreenClassifier {
         "подключение"
     )
 
+    // Splash title + publisher mark identify the game's loading artwork even when
+    // OCR misses the small connection/progress line or misreads a few title letters.
+    private val doomsdayTitlePattern = Regex("""\bdoom[a-z]*day\b""")
+    private val lastSurvivorsPattern = Regex("""\blast\b""")
+    private val survivorsPattern = Regex("""\bsurvi[a-z]*or[a-z]*\b""")
+    private val publisherPattern = Regex("""\blegendary\b""")
+
     // Independent menu labels; each pattern contributes at most one signal.
     private val homeSignalPatterns = listOf(
         Regex("""(?<![\p{L}\p{N}])альянс[\p{L}\p{N}]*"""),
@@ -48,7 +55,11 @@ object GameScreenClassifier {
         if (text.isBlank()) return State.UNKNOWN
 
         val hasProgress = Regex("""\b\d{1,3}\s*%""").containsMatchIn(text)
-        if (loadingSignals.any(text::contains) || (hasProgress && text.length < 180)) {
+        val hasSplashIdentity = doomsdayTitlePattern.containsMatchIn(text) &&
+            lastSurvivorsPattern.containsMatchIn(text) &&
+            survivorsPattern.containsMatchIn(text) &&
+            publisherPattern.containsMatchIn(text)
+        if (loadingSignals.any(text::contains) || (hasProgress && text.length < 180) || hasSplashIdentity) {
             return State.LOADING
         }
 
