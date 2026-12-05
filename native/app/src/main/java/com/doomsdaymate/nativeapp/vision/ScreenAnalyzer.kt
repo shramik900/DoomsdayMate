@@ -28,6 +28,7 @@ object ScreenAnalyzer {
         bitmap: Bitmap,
         onText: (String) -> Unit = {},
         onRegions: (List<DetectedTextRegion>) -> Unit = {},
+        onColorCues: (List<ColorCueDetector.Candidate>) -> Unit = {},
         onFinished: () -> Unit = {}
     ) {
         if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) {
@@ -64,6 +65,11 @@ object ScreenAnalyzer {
             val regions = latinRegions + russianResult.regions
             runCatching { onRegions(regions) }
                 .onFailure { Log.e(TAG, "OCR region callback failed", it) }
+            val colorCues = runCatching { ColorCueDetector.detect(bitmap) }
+                .onFailure { Log.e(TAG, "Color cue detection failed", it) }
+                .getOrDefault(emptyList())
+            runCatching { onColorCues(colorCues) }
+                .onFailure { Log.e(TAG, "Color cue callback failed", it) }
         }.addOnFailureListener { error ->
             Log.e(TAG, "OCR failed", error)
         }.addOnCompleteListener {
