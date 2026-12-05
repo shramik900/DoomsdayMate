@@ -216,6 +216,12 @@ class DlsMateOverlayService : Service() {
         recognitionStateView?.text = when (latestRecognitionState) {
             "LOADING" -> "Состояние: похоже, идёт загрузка"
             "HOME_CANDIDATE" -> "Состояние: возможно, главный экран (предварительно)"
+            "SHELTER_CANDIDATE" -> "Состояние: возможно, убежище / здания (предварительно)"
+            "WORLD_MAP_CANDIDATE" -> "Состояние: возможно, карта мира (предварительно)"
+            "HEROES_CANDIDATE" -> "Состояние: возможно, экран героев (предварительно)"
+            "ALLIANCE_CANDIDATE" -> "Состояние: возможно, экран альянса (предварительно)"
+            "RESEARCH_CANDIDATE" -> "Состояние: возможно, исследования (предварительно)"
+            "EVENTS_CANDIDATE" -> "Состояние: возможно, события (предварительно)"
             else -> "Состояние: экран пока не распознан"
         }
         val buttonSummary = latestButtonCandidates
