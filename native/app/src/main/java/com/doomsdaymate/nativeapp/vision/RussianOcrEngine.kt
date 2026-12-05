@@ -7,8 +7,8 @@ import com.googlecode.tesseract.android.TessBaseAPI
 import java.io.File
 
 /**
- * Offline Russian OCR backed by Tesseract. The rus.traineddata model is packaged
- * into the APK by the Gradle preBuild task and copied to app-private storage once.
+ * Offline Russian OCR. Separate Tesseract instances run two page layouts because
+ * game screens contain both large UI labels and scattered small counters.
  */
 object RussianOcrEngine {
     private const val TAG = "DoomsdayRussianOCR"
@@ -29,22 +29,30 @@ object RussianOcrEngine {
                     model.outputStream().use { output -> input.copyTo(output) }
                 }
             }
-            val api = TessBaseAPI()
-            try {
-                if (!api.init(root.absolutePath, "rus")) {
-                    Log.e(TAG, "Could not initialize Russian Tesseract model")
-                    ""
-                } else {
-                    api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
-                    api.setImage(bitmap)
-                    api.getUTF8Text().orEmpty().trim()
-                }
-            } finally {
-                api.recycle()
-            }
+            val automatic = recognizeWithMode(root, bitmap, TessBaseAPI.PageSegMode.PSM_AUTO)
+            val sparse = recognizeWithMode(root, bitmap, TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
+            val selected = RussianOcrTextQuality.best(automatic, sparse)
+            Log.d(TAG, "Russian OCR selected ${selected.length} chars from two layouts")
+            selected
         } catch (error: Exception) {
             Log.e(TAG, "Russian OCR failed", error)
             ""
+        }
+    }
+
+    private fun recognizeWithMode(root: File, bitmap: Bitmap, mode: TessBaseAPI.PageSegMode): String {
+        val api = TessBaseAPI()
+        return try {
+            if (!api.init(root.absolutePath, "rus")) {
+                Log.e(TAG, "Could not initialize Russian Tesseract model")
+                ""
+            } else {
+                api.setPageSegMode(mode)
+                api.setImage(bitmap)
+                api.getUTF8Text().orEmpty().trim()
+            }
+        } finally {
+            api.recycle()
         }
     }
 }
