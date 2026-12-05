@@ -40,7 +40,7 @@ object RussianOcrEngine {
         }
     }
 
-    private fun recognizeWithMode(root: File, bitmap: Bitmap, mode: TessBaseAPI.PageSegMode): String {
+    private fun recognizeWithMode(root: File, bitmap: Bitmap, mode: Int): String {
         val api = TessBaseAPI()
         return try {
             if (!api.init(root.absolutePath, "rus")) {
