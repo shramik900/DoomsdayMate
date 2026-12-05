@@ -32,6 +32,7 @@ class DlsMateOverlayService : Service() {
     private var latestButtonCandidates: String = ""
     private var latestColorCues: String = ""
     private var latestVisualEvidence: String = ""
+    private var latestLayoutZones: String = ""
     private var receiverRegistered = false
 
     private val recognitionReceiver = object : BroadcastReceiver() {
@@ -51,6 +52,9 @@ class DlsMateOverlayService : Service() {
             }
             intent.getStringExtra(ScreenCaptureService.EXTRA_VISUAL_EVIDENCE)?.let {
                 latestVisualEvidence = it
+            }
+            intent.getStringExtra(ScreenCaptureService.EXTRA_LAYOUT_ZONES)?.let {
+                latestLayoutZones = it
             }
             refreshRecognitionViews()
         }
@@ -243,6 +247,15 @@ class DlsMateOverlayService : Service() {
                     "Рядом с «${parts[0]}» обнаружен цвет: ${parts[1]} (близость ${parts[2]})"
                 } else "Связанный визуальный признак: $row"
             }
+        val layoutSummary = latestLayoutZones
+            .split('\n')
+            .filter { it.isNotBlank() }
+            .take(5)
+            .joinToString("\n") { row ->
+                val parts = row.split('|', limit = 3)
+                if (parts.size == 3) "Зона: ${parts[0]} — ${parts[1]} эл. (${parts[2]})"
+                else "Зона интерфейса: $row"
+            }
         val textSummary = if (latestRecognizedText.isBlank()) {
             "Ожидаю текст с экрана. Включите захват экрана в основном приложении."
         } else {
@@ -253,7 +266,8 @@ class DlsMateOverlayService : Service() {
             buttonSummary,
             colorSummary,
             visualEvidenceSummary,
-            "Цвет и близость — только подсказки, не команда для нажатия."
+            layoutSummary,
+            "Зоны показывают расположение найденных надписей, не смысл и не разрешение на нажатие."
         ).filter { it.isNotBlank() }
             .joinToString("\n\n")
     }

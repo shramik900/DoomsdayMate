@@ -154,6 +154,16 @@ class ScreenCaptureService : Service() {
                             )
                             val associations = com.doomsdaymate.nativeapp.vision.VisualEvidenceFusion
                                 .associate(detectedButtons, cues)
+                            val layout = com.doomsdaymate.nativeapp.vision.ScreenLayoutAnalyzer
+                                .summarize(detectedButtons, frame.width, frame.height)
+                            val layoutText = layout.joinToString("\n") { summary ->
+                                "${summary.zone.label}|${summary.count}|${summary.labels.joinToString(", ")}"
+                            }
+                            sendBroadcast(
+                                Intent(ACTION_OCR_RESULT)
+                                    .setPackage(packageName)
+                                    .putExtra(EXTRA_LAYOUT_ZONES, layoutText)
+                            )
                             val evidence = associations.joinToString("\n") {
                                 "${it.label}|${it.colorKind.label}|${"%.2f".format(java.util.Locale.US, it.proximity)}"
                             }
@@ -222,5 +232,6 @@ class ScreenCaptureService : Service() {
         const val EXTRA_BUTTON_CANDIDATES = "button_candidates"
         const val EXTRA_COLOR_CUES = "color_cues"
         const val EXTRA_VISUAL_EVIDENCE = "visual_evidence"
+        const val EXTRA_LAYOUT_ZONES = "layout_zones"
     }
 }
