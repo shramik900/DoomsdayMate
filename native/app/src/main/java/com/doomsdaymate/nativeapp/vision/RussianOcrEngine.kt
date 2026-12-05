@@ -7,9 +7,8 @@ import com.googlecode.tesseract.android.TessBaseAPI
 import java.io.File
 
 /**
- * Offline Russian OCR. Two page layouts are tried because game screens contain
- * both large UI labels and scattered small counters; the more Cyrillic-readable
- * result is returned.
+ * Offline Russian OCR. Separate Tesseract instances run two page layouts because
+ * game screens contain both large UI labels and scattered small counters.
  */
 object RussianOcrEngine {
     private const val TAG = "DoomsdayRussianOCR"
@@ -30,27 +29,30 @@ object RussianOcrEngine {
                     model.outputStream().use { output -> input.copyTo(output) }
                 }
             }
-            val api = TessBaseAPI()
-            try {
-                if (!api.init(root.absolutePath, "rus")) {
-                    Log.e(TAG, "Could not initialize Russian Tesseract model")
-                    ""
-                } else {
-                    api.setImage(bitmap)
-                    api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_AUTO)
-                    val automatic = api.getUTF8Text().orEmpty()
-                    api.setPageSegMode(TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
-                    val sparse = api.getUTF8Text().orEmpty()
-                    val selected = RussianOcrTextQuality.best(automatic, sparse)
-                    Log.d(TAG, "Russian OCR selected ${selected.length} chars from two layouts")
-                    selected
-                }
-            } finally {
-                api.recycle()
-            }
+            val automatic = recognizeWithMode(root, bitmap, TessBaseAPI.PageSegMode.PSM_AUTO)
+            val sparse = recognizeWithMode(root, bitmap, TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT)
+            val selected = RussianOcrTextQuality.best(automatic, sparse)
+            Log.d(TAG, "Russian OCR selected ${selected.length} chars from two layouts")
+            selected
         } catch (error: Exception) {
             Log.e(TAG, "Russian OCR failed", error)
             ""
+        }
+    }
+
+    private fun recognizeWithMode(root: File, bitmap: Bitmap, mode: TessBaseAPI.PageSegMode): String {
+        val api = TessBaseAPI()
+        return try {
+            if (!api.init(root.absolutePath, "rus")) {
+                Log.e(TAG, "Could not initialize Russian Tesseract model")
+                ""
+            } else {
+                api.setPageSegMode(mode)
+                api.setImage(bitmap)
+                api.getUTF8Text().orEmpty().trim()
+            }
+        } finally {
+            api.recycle()
         }
     }
 }
