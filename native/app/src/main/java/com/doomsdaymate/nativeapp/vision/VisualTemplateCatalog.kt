@@ -24,6 +24,20 @@ enum class VisualAssetReviewStatus {
     REJECTED
 }
 
+/** Semantic class of a visual object; UNKNOWN is documentation-only. */
+enum class VisualObjectClass {
+    UI_ICON,
+    RESOURCE_ICON,
+    BUILDING,
+    CHARACTER,
+    HERO_PORTRAIT,
+    MAP_MARKER,
+    BUTTON,
+    EVENT_BADGE,
+    SCREEN_PANEL,
+    UNKNOWN
+}
+
 /**
  * Provenance record for a visual template.
  *
@@ -35,6 +49,7 @@ data class VisualTemplateRecord(
     val templateId: String,
     val screenId: String,
     val objectLabel: String,
+    val objectClass: VisualObjectClass = VisualObjectClass.UNKNOWN,
     val assetPath: String,
     val gameVersion: String,
     val locale: String?,
@@ -64,6 +79,7 @@ object VisualTemplateCatalog {
         if (!idPattern.matches(record.templateId)) errors += "invalid_template_id"
         if (!idPattern.matches(record.screenId)) errors += "invalid_screen_id"
         if (record.objectLabel.isBlank()) errors += "missing_object_label"
+        if (record.objectClass == VisualObjectClass.UNKNOWN) errors += "unknown_visual_object_class"
         if (!isSafeAssetPath(record.assetPath)) errors += "invalid_asset_path"
         if (record.gameVersion.isBlank()) errors += "missing_game_version"
         if (record.sourceName.isBlank()) errors += "missing_source_name"
