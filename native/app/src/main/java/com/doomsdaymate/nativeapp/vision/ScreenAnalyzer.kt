@@ -11,10 +11,17 @@ import org.opencv.android.Utils
 import org.opencv.core.Core
 import org.opencv.core.Mat
 import org.opencv.imgproc.Imgproc
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 object ScreenAnalyzer {
     private const val TAG = "DoomsdayMateVision"
     private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    // ML Kit listeners default to the main thread. Russian Tesseract, image
+    // preprocessing and color analysis must never run on the UI thread.
+    private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "DlsMateOcrWorker").apply { priority = Thread.NORM_PRIORITY - 1 }
+    }
 
     fun initializeOpenCv(): Boolean = runCatching { OpenCVLoader.initLocal() }
         .onFailure { Log.e(TAG, "OpenCV initialization failed", it) }
@@ -43,7 +50,7 @@ object ScreenAnalyzer {
             runCatching(onFinished).onFailure { Log.e(TAG, "OCR completion callback failed", it) }
             return
         }
-        task.addOnSuccessListener { result ->
+        task.addOnSuccessListener(analysisExecutor) { result ->
             val latinText = result.text
             val russianResult = RussianOcrEngine.recognizeWithRegions(context, bitmap)
             val text = OcrTextFusion.merge(latinText, russianResult.text)
@@ -64,9 +71,9 @@ object ScreenAnalyzer {
                 .onFailure { Log.e(TAG, "Color cue detection failed", it) }
                 .getOrDefault(emptyList())
             runCatching { onColorCues(colorCues) }.onFailure { Log.e(TAG, "Color cue callback failed", it) }
-        }.addOnFailureListener { error ->
+        }.addOnFailureListener(analysisExecutor) { error ->
             Log.e(TAG, "OCR failed", error)
-        }.addOnCompleteListener {
+        }.addOnCompleteListener(analysisExecutor) {
             if (!bitmap.isRecycled) bitmap.recycle()
             runCatching(onFinished).onFailure { Log.e(TAG, "OCR completion callback failed", it) }
         }
