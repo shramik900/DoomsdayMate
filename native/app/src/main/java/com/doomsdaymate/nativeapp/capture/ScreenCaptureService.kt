@@ -16,6 +16,7 @@ import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
@@ -35,6 +36,10 @@ class ScreenCaptureService : Service() {
     private var candidateState = GameScreenClassifier.State.UNKNOWN
     private var candidateStateCount = 0
     private var publishedState = GameScreenClassifier.State.UNKNOWN
+    private var lastFrameStartedAt = 0L
+
+    // Full-screen OCR is expensive on mobile; analyze at most once every 1.2 seconds.
+    private val minimumFrameIntervalMs = 1_200L
 
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
@@ -86,6 +91,12 @@ class ScreenCaptureService : Service() {
             val image = source.acquireLatestImage() ?: return@setOnImageAvailableListener
             try {
                 if (analyzing.compareAndSet(false, true)) {
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - lastFrameStartedAt < minimumFrameIntervalMs) {
+                        analyzing.set(false)
+                        return@setOnImageAvailableListener
+                    }
+                    lastFrameStartedAt = now
                     val plane = image.planes[0]
                     val pixelStride = plane.pixelStride
                     val rowPadding = plane.rowStride - pixelStride * image.width
