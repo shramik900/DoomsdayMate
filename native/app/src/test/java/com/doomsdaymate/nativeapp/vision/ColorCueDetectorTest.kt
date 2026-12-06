@@ -30,6 +30,7 @@ class ColorCueDetectorTest {
     fun ignoresNeutralAndAmbiguousPixels() {
         assertEquals(null, ColorCueDetector.classifyPixel(Color.rgb(80, 110, 145)))
         assertEquals(null, ColorCueDetector.classifyPixel(Color.rgb(170, 130, 115)))
+        assertEquals(null, ColorCueDetector.classifyPixel(Color.rgb(105, 125, 150)))
         assertEquals(null, ColorCueDetector.classifyPixel(Color.BLACK))
     }
 
