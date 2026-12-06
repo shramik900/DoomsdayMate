@@ -52,7 +52,8 @@ object ColorCueDetector {
             red >= 105 && blue >= 125 && red > green * 1.18 && blue > green * 1.18 -> Kind.PURPLE
             // Orange is checked before red to prevent warm orange markers being swallowed by RED.
             red >= 165 && green >= 75 && red > green * 1.24 && green > blue * 1.18 -> Kind.ORANGE
-            blue >= 125 && blue > red * 1.55 && blue > green * 1.22 -> Kind.BLUE
+            // Require a saturated blue, not muted slate/steel UI backgrounds.
+            blue >= 155 && blue > red * 1.55 && blue > green * 1.22 -> Kind.BLUE
             green >= 105 && green > red * 1.16 && green > blue * 1.08 -> Kind.GREEN
             red >= 145 && red > green * 1.45 && red > blue * 1.35 -> Kind.RED
             // Require a distinctly bright yellow rather than muted brown/gray UI pixels.
