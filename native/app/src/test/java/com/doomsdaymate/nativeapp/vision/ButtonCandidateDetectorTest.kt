@@ -43,6 +43,26 @@ class ButtonCandidateDetectorTest {
     }
 
     @Test
+    fun recognizesRussianLabelWithLatinLookalikeGlyphs() {
+        val result = ButtonCandidateDetector.detect(
+            listOf(DetectedTextRegion("Cобpaть", 10, 20, 110, 60)),
+            500,
+            900
+        )
+        assertEquals(listOf("Собрать"), result.map { it.label })
+    }
+
+    @Test
+    fun keepsEnglishLabelsUnchangedByCyrillicLookalikeNormalization() {
+        val result = ButtonCandidateDetector.detect(
+            listOf(DetectedTextRegion("Collect", 10, 20, 110, 60)),
+            500,
+            900
+        )
+        assertEquals(listOf("Collect"), result.map { it.label })
+    }
+
+    @Test
     fun recognizesExpandedGameActions() {
         val result = ButtonCandidateDetector.detect(
             listOf(
