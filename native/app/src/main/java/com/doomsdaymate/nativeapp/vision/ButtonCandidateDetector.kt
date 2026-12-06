@@ -81,10 +81,40 @@ object ButtonCandidateDetector {
             target.indices.all { offset ->
                 val actual = tokens[start + offset]
                 val expected = target[offset]
-                actual == expected || isLikelyOcrTypo(actual, expected)
+                val comparableActual = if (containsCyrillic(expected)) {
+                    normalizeCyrillicLookalikes(actual)
+                } else {
+                    actual
+                }
+                comparableActual == expected || isLikelyOcrTypo(comparableActual, expected)
             }
         }
     }
+
+    /**
+     * OCR sometimes reads visually similar Latin glyphs inside Russian words.
+     * Apply this only when matching a Cyrillic target so English labels stay unchanged.
+     */
+    private fun normalizeCyrillicLookalikes(value: String): String = value.map { char ->
+        when (char) {
+            'a' -> 'а'
+            'b' -> 'в'
+            'c' -> 'с'
+            'e' -> 'е'
+            'h' -> 'н'
+            'k' -> 'к'
+            'm' -> 'м'
+            'o' -> 'о'
+            'p' -> 'р'
+            't' -> 'т'
+            'x' -> 'х'
+            'y' -> 'у'
+            else -> char
+        }
+    }.joinToString("")
+
+    private fun containsCyrillic(value: String): Boolean =
+        value.any { it in '\u0400'..'\u04FF' }
 
     /**
      * Allows one character substitution only for long words.
