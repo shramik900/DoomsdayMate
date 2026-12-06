@@ -40,8 +40,24 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build and run unit tests
-        run: gradle -p native clean testDebugUnitTest assembleDebug
+      - name: Build debug APK
+        run: gradle -p native clean assembleDebug
+
+      - name: Run unit tests (retry transient Maven download failures)
+        shell: bash
+        run: |
+          for attempt in 1 2 3; do
+            echo "Unit test attempt ${attempt}/3"
+            if gradle -p native testDebugUnitTest --no-daemon; then
+              exit 0
+            fi
+            if [ "${attempt}" -lt 3 ]; then
+              echo "Tests failed; retrying in case Robolectric SDK download was transient."
+              sleep 15
+            fi
+          done
+          echo "Unit tests failed after 3 attempts."
+          exit 1
 
       - name: Upload unit test report
         if: always()
@@ -52,6 +68,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload debug APK
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: DoomsdayMate-Native-Kotlin-Debug
