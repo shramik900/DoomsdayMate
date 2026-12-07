@@ -52,7 +52,11 @@ data class ScreenState(
     val texts: List<ScreenText>,
     val icons: List<ScreenIcon>,
     val elements: List<ScreenElement>,
-    val stable: Boolean
+    val stable: Boolean,
+    val visualScreen: String = "UNKNOWN",
+    val visualConfidence: Float = 0f,
+    val visualSignals: List<String> = emptyList(),
+    val visualDetectionAvailable: Boolean = false
 )
 
 /**
