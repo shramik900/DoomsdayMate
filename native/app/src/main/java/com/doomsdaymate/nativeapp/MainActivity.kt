@@ -58,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import io.flutter.embedding.android.FlutterActivity
 import com.doomsdaymate.nativeapp.knowledge.KnowledgeDatabase
 import com.doomsdaymate.nativeapp.knowledge.KnowledgeImportResult
 import com.doomsdaymate.nativeapp.knowledge.KnowledgeRepository
@@ -240,6 +241,12 @@ class MainActivity : ComponentActivity() {
                             },
                             title = { Text("DoomsdayMate") },
                             actions = {
+                                TextButton(onClick = {
+                                    startActivity(
+                                        FlutterActivity.withCachedEngine(DlsMateApplication.FLUTTER_ENGINE_ID)
+                                            .build(this@MainActivity)
+                                    )
+                                }) { Text("Flutter") }
                                 if (selectedTab == 1) {
                                     TextButton(onClick = resetTasks) { Text("Сброс") }
                                 }
