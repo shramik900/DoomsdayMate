@@ -21,6 +21,12 @@ class BeastChipLoadoutTest {
         assertTrue(loadout.validationErrors().isEmpty())
     }
 
+    @Test fun sixEmptySlotPlaceholdersAreNotACompleteLoadout() {
+        val loadout = BeastChipLoadout(BeastChipSlot.values().map { BeastChip(it) })
+        assertFalse(loadout.isComplete)
+        assertEquals(6, loadout.validationErrors().size)
+    }
+
     @Test fun missingAndDuplicateSlotsAreReported() {
         val incomplete = BeastChipLoadout(listOf(chip(BeastChipSlot.BRAIN)))
         assertFalse(incomplete.isComplete)
