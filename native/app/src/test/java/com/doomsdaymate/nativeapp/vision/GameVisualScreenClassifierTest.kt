@@ -165,6 +165,15 @@ class GameVisualScreenClassifierTest {
     }
 
     @Test
+    fun recognizesKnownClassWithAQualifiedSuffix() {
+        val result = GameVisualScreenClassifier.classify(listOf(
+            icon("building_hq_gold"),
+            icon("icon_garage_large")
+        ))
+        assertEquals(GameVisualScreenClassifier.Screen.SHELTER, result.screen)
+    }
+
+    @Test
     fun invalidMinimumConfidenceFailsClosed() {
         assertEquals(
             GameVisualScreenClassifier.Screen.UNKNOWN,
