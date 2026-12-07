@@ -53,14 +53,14 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build debug APK
-        run: gradle -p native clean assembleDebug
+        run: gradle -p native clean assembleDebug --stacktrace
 
       - name: Run unit tests (retry transient Maven download failures)
         shell: bash
         run: |
           for attempt in 1 2 3; do
             echo "Unit test attempt ${attempt}/3"
-            if gradle -p native testDebugUnitTest --no-daemon; then
+            if gradle -p native testDebugUnitTest --no-daemon --stacktrace; then
               exit 0
             fi
             if [ "${attempt}" -lt 3 ]; then
