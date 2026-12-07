@@ -141,6 +141,7 @@ class ScreenCaptureService : Service() {
                             Intent(ACTION_OCR_RESULT).setPackage(packageName)
                                 .putExtra(EXTRA_SCREEN_STATE_JSON, gson.toJson(state))
                         )
+                        analyzing.set(false)
                     }
                     ScreenAnalyzer.analyze(
                         context = this,
@@ -225,7 +226,6 @@ class ScreenCaptureService : Service() {
                         onFinished = {
                             synchronized(frameLock) { ocrDone = true }
                             publishScreenStateIfReady()
-                            analyzing.set(false)
                         }
                     )
                 }
