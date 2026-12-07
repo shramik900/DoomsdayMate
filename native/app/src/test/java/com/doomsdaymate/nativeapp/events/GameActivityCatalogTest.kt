@@ -17,8 +17,11 @@ class GameActivityCatalogTest {
         assertNotNull(GameActivityCatalog.find("ежедневные задания"))
     }
 
-    @Test fun catalogEntriesDoNotDefaultToVerified() {
-        assertTrue(GameActivityCatalog.all.all { it.evidenceStatus == EvidenceStatus.LEAD })
+    @Test fun catalogDoesNotMarkUnverifiedActivitiesAsVerified() {
+        assertTrue(GameActivityCatalog.all.none { it.evidenceStatus == EvidenceStatus.VERIFIED })
+        assertEquals(EvidenceStatus.PARTIALLY_CONFIRMED, GameActivityCatalog.find("beast_invasion")?.evidenceStatus)
+        assertNotNull(GameActivityCatalog.find("Biohazard Frenzy"))
+        assertNotNull(GameActivityCatalog.find("Beast Exploration"))
     }
 
     @Test fun noAutomationWithoutExplicitUserConfirmedLevel() {
