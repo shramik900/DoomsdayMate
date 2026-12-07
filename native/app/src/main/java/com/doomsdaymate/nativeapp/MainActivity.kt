@@ -80,6 +80,7 @@ import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
 import com.doomsdaymate.nativeapp.reminders.EventReminderScheduler
 import com.doomsdaymate.nativeapp.overlay.DlsMateOverlayService
 import com.doomsdaymate.nativeapp.events.GameActivitiesScreen
+import com.doomsdaymate.nativeapp.beasts.BeastOptimizerScreen
 import com.doomsdaymate.nativeapp.automation.AutomationEventLog
 import org.json.JSONArray
 import org.json.JSONObject
@@ -302,6 +303,12 @@ class MainActivity : ComponentActivity() {
                                 icon = { androidx.compose.material3.Icon(Icons.Default.Info, contentDescription = null) },
                                 label = { Text("О приложении") }
                             )
+                            NavigationBarItem(
+                                selected = selectedTab == 7,
+                                onClick = { selectedTab = 7 },
+                                icon = { androidx.compose.material3.Icon(Icons.Default.Checklist, contentDescription = null) },
+                                label = { Text("Звери") }
+                            )
                         }
                     },
                     containerColor = Color(0xFFF5F7FC)
@@ -389,6 +396,7 @@ class MainActivity : ComponentActivity() {
                                     prefs.edit().remove("automation_event_log").apply()
                                 }
                             )
+                            7 -> BeastOptimizerScreen()
                             5 -> AboutScreen(
                                 importMessage = importMessage,
                                 onPickJson = {
