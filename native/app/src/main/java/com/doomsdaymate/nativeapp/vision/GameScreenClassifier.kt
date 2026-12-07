@@ -9,7 +9,8 @@ import java.util.Locale
 object GameScreenClassifier {
     enum class State {
         LOADING, HOME_CANDIDATE, SHELTER_CANDIDATE, WORLD_MAP_CANDIDATE,
-        HEROES_CANDIDATE, ALLIANCE_CANDIDATE, RESEARCH_CANDIDATE, EVENTS_CANDIDATE, UNKNOWN
+        HEROES_CANDIDATE, ALLIANCE_CANDIDATE, RESEARCH_CANDIDATE, EVENTS_CANDIDATE,
+        MYSTERIOUS_TRADER_CANDIDATE, UNKNOWN
     }
 
     private val loadingSignalPatterns = listOf(
@@ -40,6 +41,15 @@ object GameScreenClassifier {
         Regex("""(?<![\p{L}\p{N}])мисс[\p{L}\p{N}]*"""),
         Regex("""(?<![\p{L}\p{N}])событи[\p{L}\p{N}]*"""),
         Regex("""(?<![\p{L}\p{N}])наград[\p{L}\p{N}]*""")
+    )
+
+    private val traderSignalPatterns = listOf(
+        Regex("""(?<![\\p{L}\\p{N}])торговц[\\p{L}\\p{N}]*"""),
+        Regex("""(?<![\\p{L}\\p{N}])предложен[\\p{L}\\p{N}]*"""),
+        Regex("""(?<![\\p{L}\\p{N}])огранич[\\p{L}\\p{N}]*"""),
+        Regex("""(?<![\\p{L}\\p{N}])исцелен[\\p{L}\\p{N}]*"""),
+        Regex("""(?<![\\p{L}\\p{N}])тренировк[\\p{L}\\p{N}]*"""),
+        Regex("""(?<![\\p{L}\\p{N}])усилени[\\p{L}\\p{N}]*""")
     )
 
     private data class ScreenSignals(val state: State, val patterns: List<Regex>)
@@ -108,6 +118,12 @@ object GameScreenClassifier {
 
         // A percentage by itself is common in game HUDs and must not mean "loading".
         if (hasLoadingSignal || (hasProgress && hasLoadingSignal) || hasSplashIdentity) return State.LOADING
+
+        // The trader title is a highly specific label; accept it alone because
+        // OCR often misses the small offer captions around the panel.
+        if (traderSignalPatterns.first().containsMatchIn(text) ||
+            traderSignalPatterns.count { it.containsMatchIn(text) } >= 2
+        ) return State.MYSTERIOUS_TRADER_CANDIDATE
 
         val scored = specificScreenSignals.map { signal ->
             signal to signal.patterns.count { it.containsMatchIn(text) }
