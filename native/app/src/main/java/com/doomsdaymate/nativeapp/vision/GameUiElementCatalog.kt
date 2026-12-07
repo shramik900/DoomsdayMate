@@ -84,7 +84,9 @@ object GameUiElementCatalog {
         GameUiElement("panel_radar", "Экран радара", setOf("radar"),
             setOf("радар", "задания радара", "radar"), UiDetectionChannel.OCR_AND_TEMPLATE, 0.90f),
         GameUiElement("panel_hospital", "Экран госпиталя", setOf("hospital"),
-            setOf("госпиталь", "раненые", "лечение войск", "hospital"), UiDetectionChannel.OCR_AND_TEMPLATE, 0.90f)
+            setOf("госпиталь", "раненые", "лечение войск", "hospital"), UiDetectionChannel.OCR_AND_TEMPLATE, 0.90f),
+        GameUiElement("panel_mysterious_trader", "Таинственный торговец", setOf("mysterious_trader"),
+            setOf("таинственный торговец", "торговец", "mysterious trader"), UiDetectionChannel.OCR, 0.90f)
     )
 
     private val byId = all.associateBy { it.id }
