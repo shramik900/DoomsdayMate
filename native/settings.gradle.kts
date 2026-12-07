@@ -32,6 +32,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        // Flutter engine artifacts (flutter_embedding_debug/profile/release)
+        // are published in this Maven repository. PREFER_SETTINGS prevents
+        // Flutter's Gradle plugin from adding its repository at project level.
+        maven { url = uri("https://storage.googleapis.com/download.flutter.io") }
         maven { url = uri("https://jitpack.io") }
     }
 }
