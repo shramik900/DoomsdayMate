@@ -122,7 +122,7 @@ object GameVisualScreenClassifier {
         val scores = normalizedProfiles.mapNotNull { (screen, aliases) ->
             val matched = labels.filter { label ->
                 label in aliases || aliases.any { alias ->
-                    label.startsWith("$alias_") || label.endsWith("_$alias")
+                    label.startsWith("${alias}_") || label.endsWith("_${alias}")
                 }
             }.toSet()
             if (matched.size >= 2) screen to matched else null
