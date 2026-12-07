@@ -53,7 +53,17 @@ fun BeastOptimizerScreen(
                     snapshot.chipValues.forEach { (slot, value) -> Text("Чип ${slot.label}: $value") }
                     snapshot.warnings.forEach { Text("• $it", color = Color(0xFF946200), style = MaterialTheme.typography.bodySmall) }
                     Button(
-                        onClick = { onApplyOcr(snapshot) },
+                        onClick = {
+                            snapshot.name?.let { name = it }
+                            snapshot.level?.let { level = it.toString() }
+                            snapshot.tier?.let { tier = it.toString() }
+                            snapshot.fragments?.let { fragments = it.toString() }
+                            snapshot.crit?.let { crit = it.toString() }
+                            snapshot.combo?.let { combo = it.toString() }
+                            snapshot.counter?.let { counter = it.toString() }
+                            snapshot.element?.let { element = it }
+                            onApplyOcr(snapshot)
+                        },
                         enabled = snapshot.screenKind != BeastOcrScreenKind.UNKNOWN &&
                             (snapshot.name != null || snapshot.level != null || snapshot.tier != null ||
                                 snapshot.fragments != null || snapshot.crit != null || snapshot.combo != null ||
