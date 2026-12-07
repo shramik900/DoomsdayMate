@@ -35,6 +35,20 @@ fun BeastOptimizerScreen() {
         Text("Beast Optimizer", style = MaterialTheme.typography.headlineSmall)
         Text("Вводи данные с игрового экрана вручную. Распознавание зверей и чипов камерой пока не подключено.", color = Color.Gray)
         Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Beast Base — открытие и развитие", style = MaterialTheme.typography.titleMedium)
+            Text("Beast Base открывается на HQ 17 (изменение официального обновления 1.43.5). Support Beast открывается после исследования Combat Support при HQ 25.")
+            Text("Training School: опыт зверя; Beast Development Center: исследования характеристик, утилитарных улучшений и наследования поддержки.")
+            Text("Звери имеют отдельные от героев и войск характеристики и навыки. Уровень повышает характеристики, Potential развивает атрибуты, Tier/Rank усиливает навыки.")
+            Text("У каждого зверя 4 навыка: Leader Skill, Active Skill и два Passive Skill. При назначении Support его Leader Skill не активируется; работают только предусмотренные эффекты поддержки.")
+        } }
+        Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Beast Invasion — план прохождения", style = MaterialTheme.typography.titleMedium)
+            Text("Официальные заметки версии 1.43.5: до Area 100, всего 1 000 этапов. Более ранние обновления корректировали сложность, выбор усилений и рейтинги альянса.")
+            Text("Suppression: проверяй доступный предел и недельный прогресс прямо в событии. В опубликованных заметках указано, что стартовый предел связан с лучшим этапом прошлой недели; точное текущее правило зависит от версии.")
+            Text("План действий: зафиксировать Area/Stage и тип босса → проверить активные усиления → подобрать Leader Beast по элементу и навыкам → выбрать Support Beast по тегам и наследованию → сохранить результат прохождения.")
+            Text("DLSMate пока не определяет контрпик босса автоматически: для этого нужны актуальные скриншоты босса, его параметры и проверенные данные по навыкам зверей.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+        } }
+        Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Профиль зверя", style = MaterialTheme.typography.titleMedium)
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), label = { Text("Название зверя") }, singleLine = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
