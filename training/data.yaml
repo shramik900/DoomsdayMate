@@ -1,0 +1,13 @@
+path: ./dataset
+train: images/train
+val: images/val
+
+names:
+  0: radar_event_marker
+  1: trash_event_marker
+  2: vehicle_marker
+  3: march_marker
+  4: resource_marker
+  5: player_avatar
+  6: notification_badge
+  7: action_button
