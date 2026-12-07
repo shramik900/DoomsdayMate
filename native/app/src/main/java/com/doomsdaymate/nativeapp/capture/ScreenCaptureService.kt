@@ -26,6 +26,8 @@ import com.doomsdaymate.nativeapp.vision.GameScreenClassifier
 import com.doomsdaymate.nativeapp.vision.ScreenStateAggregator
 import com.doomsdaymate.nativeapp.vision.DetectedTextRegion
 import com.doomsdaymate.nativeapp.vision.ScreenIcon
+import com.doomsdaymate.nativeapp.vision.VisualScreenStabilityGate
+import com.doomsdaymate.nativeapp.vision.GameVisualScreenClassifier
 import com.google.gson.Gson
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -42,6 +44,7 @@ class ScreenCaptureService : Service() {
     private var publishedState = GameScreenClassifier.State.UNKNOWN
     private var lastFrameStartedAt = 0L
     private val screenStateAggregator = ScreenStateAggregator()
+    private val visualScreenStabilityGate = VisualScreenStabilityGate(requiredFrames = 2)
     private val gson = Gson()
 
     // Target 2.5 analyzed frames/second; back-pressure still allows only one frame in flight.
@@ -137,9 +140,26 @@ class ScreenCaptureService : Service() {
                             textRegions = frameRegions,
                             iconDetections = frameIcons
                         )
+                        val detectorReady = ScreenAnalyzer.isYoloModelReady()
+                        val visualResult = if (detectorReady) {
+                            visualScreenStabilityGate.update(state.icons, state.stable)
+                        } else {
+                            visualScreenStabilityGate.reset()
+                            GameVisualScreenClassifier.Result(
+                                GameVisualScreenClassifier.Screen.UNKNOWN,
+                                0f,
+                                emptySet()
+                            )
+                        }
+                        val publishedState = state.copy(
+                            visualScreen = visualResult.screen.name,
+                            visualConfidence = visualResult.confidence,
+                            visualSignals = visualResult.matchedSignals.sorted(),
+                            visualDetectionAvailable = detectorReady
+                        )
                         sendBroadcast(
                             Intent(ACTION_OCR_RESULT).setPackage(packageName)
-                                .putExtra(EXTRA_SCREEN_STATE_JSON, gson.toJson(state))
+                                .putExtra(EXTRA_SCREEN_STATE_JSON, gson.toJson(publishedState))
                         )
                         analyzing.set(false)
                     }
@@ -244,6 +264,7 @@ class ScreenCaptureService : Service() {
     }
 
     override fun onDestroy() {
+        visualScreenStabilityGate.reset()
         display?.release()
         reader?.close()
         projection?.unregisterCallback(projectionCallback)
