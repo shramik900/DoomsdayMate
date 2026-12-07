@@ -44,7 +44,7 @@ object GameScreenClassifier {
     )
 
     private val traderSignalPatterns = listOf(
-        Regex("""(?<![\p{L}\p{N}])торговц[\p{L}\p{N}]*"""),
+        Regex("""(?<![\p{L}\p{N}])торгов[\p{L}\p{N}]*"""),
         Regex("""(?<![\p{L}\p{N}])предложен[\p{L}\p{N}]*"""),
         Regex("""(?<![\p{L}\p{N}])огранич[\p{L}\p{N}]*"""),
         Regex("""(?<![\p{L}\p{N}])исцелен[\p{L}\p{N}]*"""),
