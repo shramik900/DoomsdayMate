@@ -11,7 +11,10 @@ import androidx.compose.ui.unit.dp
 import java.util.Locale
 
 @Composable
-fun BeastOptimizerScreen() {
+fun BeastOptimizerScreen(
+    ocrSnapshot: BeastOcrSnapshot? = null,
+    onApplyOcr: (BeastOcrSnapshot) -> Unit = {}
+) {
     var name by remember { mutableStateOf("") }
     var element by remember { mutableStateOf(BeastElement.FIRE) }
     var opponent by remember { mutableStateOf(BeastElement.GRASS) }
@@ -33,7 +36,32 @@ fun BeastOptimizerScreen() {
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Beast Optimizer", style = MaterialTheme.typography.headlineSmall)
-        Text("Вводи данные с игрового экрана вручную. Распознавание зверей и чипов камерой пока не подключено.", color = Color.Gray)
+        Text("OCR-текст поступает из общего захвата экрана. Найденные поля можно проверить и применить вручную.", color = Color.Gray)
+        ocrSnapshot?.let { snapshot ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Предварительное распознавание", style = MaterialTheme.typography.titleMedium)
+                    Text("Экран: ${snapshot.screenKind}")
+                    snapshot.name?.let { Text("Зверь: $it") }
+                    snapshot.level?.let { Text("Уровень: $it") }
+                    snapshot.tier?.let { Text("Ранг: $it") }
+                    snapshot.fragments?.let { Text("Фрагменты: $it") }
+                    snapshot.crit?.let { Text("CRIT: $it") }
+                    snapshot.combo?.let { Text("Combo: $it") }
+                    snapshot.counter?.let { Text("Counter: $it") }
+                    snapshot.element?.let { Text("Стихия: ${it.label}") }
+                    snapshot.chipValues.forEach { (slot, value) -> Text("Чип ${slot.label}: $value") }
+                    snapshot.warnings.forEach { Text("• $it", color = Color(0xFF946200), style = MaterialTheme.typography.bodySmall) }
+                    Button(
+                        onClick = { onApplyOcr(snapshot) },
+                        enabled = snapshot.screenKind != BeastOcrScreenKind.UNKNOWN &&
+                            (snapshot.name != null || snapshot.level != null || snapshot.tier != null ||
+                                snapshot.fragments != null || snapshot.crit != null || snapshot.combo != null ||
+                                snapshot.counter != null || snapshot.element != null || snapshot.chipValues.isNotEmpty())
+                    ) { Text("Применить распознанные поля") }
+                }
+            }
+        } ?: Text("Пока нет результата OCR. Включи захват экрана и открой Beast Base или экран чипа.", color = Color.Gray)
         Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Beast Base — открытие и развитие", style = MaterialTheme.typography.titleMedium)
             Text("Beast Base открывается на HQ 17 (изменение официального обновления 1.43.5). Support Beast открывается после исследования Combat Support при HQ 25.")
