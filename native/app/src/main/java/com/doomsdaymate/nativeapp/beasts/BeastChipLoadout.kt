@@ -8,6 +8,7 @@ data class BeastChip(
     val level: Int? = null,
     val rarity: String? = null,
     val primaryStat: String? = null,
+    val primaryStatValue: Double? = null,
     val secondaryStats: Map<String, Double> = emptyMap(),
     val setId: String? = null,
     val source: String = "manual",
@@ -21,13 +22,16 @@ data class BeastChip(
         if (confidence != null && (!confidence.isFinite() || confidence !in 0.0..1.0)) {
             add("Уверенность должна быть в диапазоне от 0 до 1.")
         }
+        if (primaryStatValue != null && !primaryStatValue.isFinite()) {
+            add("Значение основной характеристики должно быть конечным числом.")
+        }
         if (secondaryStats.any { (key, value) -> key.isBlank() || !value.isFinite() }) {
             add("Названия характеристик должны быть заполнены, значения — конечными числами.")
         }
     }
 
     fun numericStats(): Map<String, Double> = buildMap {
-        primaryStat?.let { put(it, secondaryStats[it] ?: 0.0) }
+        if (primaryStat != null && primaryStatValue != null) put(primaryStat, primaryStatValue)
         secondaryStats.forEach { (key, value) -> put(key, value) }
     }
 }
