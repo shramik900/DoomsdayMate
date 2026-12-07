@@ -122,10 +122,35 @@ fun BeastOptimizerScreen(
             Text("Расчётная вероятность: CRIT ${pct(crit)}% • Combo ${pct(combo)}% • Counter ${pct(counter)}%")
             Text("Формула X / (X + 600). Это расчёт по опубликованной формуле, не прогноз гарантированного результата боя.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
         } }
+        var currentChips by remember { mutableStateOf(BeastChipSlot.entries.map { BeastChip(it) }) }
+        var alternativeChips by remember { mutableStateOf(BeastChipSlot.entries.map { BeastChip(it) }) }
+        val currentLoadout = BeastChipLoadout(currentChips)
+        val alternativeLoadout = BeastChipLoadout(alternativeChips)
+        val comparison = BeastChipLoadoutComparison.compare(currentLoadout, alternativeLoadout)
+        ChipLoadoutEditor(
+            title = "Текущий комплект чипов",
+            chips = currentChips,
+            onChipChange = { index, chip -> currentChips = currentChips.toMutableList().also { it[index] = chip } }
+        )
         Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Шесть слотов чипов", style = MaterialTheme.typography.titleMedium)
-            BeastChipSlot.entries.forEach { Text("• ${it.label}") }
-            Text("Brain / Spine — базовые ATK, DEF, HP; конечности — специальные характеристики и модификаторы. Тип чипа должен соответствовать типу зверя.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            Text("Состояние текущего комплекта", style = MaterialTheme.typography.titleMedium)
+            Text(if (currentLoadout.isComplete) "Все шесть слотов заполнены." else "Не заполнены: ${currentLoadout.missingSlots.joinToString { it.label }.ifBlank { "нет" }}")
+            currentLoadout.validationErrors().forEach { Text("• $it", color = Color(0xFFB3261E), style = MaterialTheme.typography.bodySmall) }
+            if (currentLoadout.statTotals().isEmpty()) Text("Числовые итоги появятся после ввода характеристик.", color = Color.Gray)
+            currentLoadout.statTotals().forEach { (stat, value) -> Text("$stat: ${String.format(Locale.US, "%.1f", value)}") }
+        } }
+        ChipLoadoutEditor(
+            title = "Альтернативный комплект для сравнения",
+            chips = alternativeChips,
+            onChipChange = { index, chip -> alternativeChips = alternativeChips.toMutableList().also { it[index] = chip } }
+        )
+        Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Сравнение комплектов", style = MaterialTheme.typography.titleMedium)
+            Text("Разница = альтернативный комплект − текущий. Положительное число означает большее введённое значение, но не гарантирует лучший боевой результат.")
+            if (comparison.deltas.isEmpty()) Text("Введи числовые характеристики в обоих комплектах.", color = Color.Gray)
+            comparison.deltas.forEach { (stat, delta) ->
+                Text("$stat: ${if (delta > 0) "+" else ""}${String.format(Locale.US, "%.1f", delta)}")
+            }
         } }
         Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Источники зверей и материалов", style = MaterialTheme.typography.titleMedium)
@@ -136,5 +161,46 @@ fun BeastOptimizerScreen(
             }
         } }
         Text("Расписание событий, содержимое контейнеров, цены и конкретные контрпики не фиксируются без проверки актуального игрового экрана.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+
+@Composable
+private fun ChipLoadoutEditor(
+    title: String,
+    chips: List<BeastChip>,
+    onChipChange: (Int, BeastChip) -> Unit
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text("Заполняй только данные, которые видны в игре. Вторичные характеристики вводи через запятую: ATK=12, HP=30.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            chips.forEachIndexed { index, chip ->
+                Divider()
+                Text(chip.slot.label, style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(chip.name, { onChipChange(index, chip.copy(name = it)) }, Modifier.fillMaxWidth(), label = { Text("Название чипа") }, singleLine = true)
+                OutlinedTextField(chip.chipType.orEmpty(), { onChipChange(index, chip.copy(chipType = it.ifBlank { null })) }, Modifier.fillMaxWidth(), label = { Text("Тип чипа") }, singleLine = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(chip.level?.toString().orEmpty(), { onChipChange(index, chip.copy(level = it.filter(Char::isDigit).take(3).toIntOrNull())) }, Modifier.weight(1f), label = { Text("Уровень") }, singleLine = true)
+                    OutlinedTextField(chip.rarity.orEmpty(), { onChipChange(index, chip.copy(rarity = it.ifBlank { null })) }, Modifier.weight(1f), label = { Text("Редкость") }, singleLine = true)
+                }
+                OutlinedTextField(chip.primaryStat.orEmpty(), { onChipChange(index, chip.copy(primaryStat = it.ifBlank { null })) }, Modifier.fillMaxWidth(), label = { Text("Основная характеристика") }, singleLine = true)
+                OutlinedTextField(chip.primaryStatValue?.toString().orEmpty(), { onChipChange(index, chip.copy(primaryStatValue = it.replace(',', '.').toDoubleOrNull())) }, Modifier.fillMaxWidth(), label = { Text("Значение основной характеристики") }, singleLine = true)
+                OutlinedTextField(
+                    chip.secondaryStats.entries.joinToString(", ") { "${it.key}=${it.value}" },
+                    { raw ->
+                        val stats = raw.split(",").mapNotNull { item ->
+                            val parts = item.trim().split("=", limit = 2)
+                            if (parts.size != 2) null else parts[0].trim().takeIf { it.isNotBlank() }?.let { key -> parts[1].trim().replace(',', '.').toDoubleOrNull()?.let { key to it } }
+                        }.toMap()
+                        onChipChange(index, chip.copy(secondaryStats = stats))
+                    },
+                    Modifier.fillMaxWidth(),
+                    label = { Text("Дополнительные характеристики") },
+                    singleLine = true
+                )
+                OutlinedTextField(chip.setId.orEmpty(), { onChipChange(index, chip.copy(setId = it.ifBlank { null })) }, Modifier.fillMaxWidth(), label = { Text("ID / название набора") }, singleLine = true)
+            }
+        }
     }
 }
