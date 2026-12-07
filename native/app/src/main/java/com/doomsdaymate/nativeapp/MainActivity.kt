@@ -59,6 +59,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import io.flutter.embedding.android.FlutterActivity
+import com.doomsdaymate.nativeapp.diagnostics.DeviceCapabilityProbe
+import com.doomsdaymate.nativeapp.diagnostics.DeviceCapabilityReport
+import com.doomsdaymate.nativeapp.diagnostics.DeviceDiagnosticsScreen
 import com.doomsdaymate.nativeapp.knowledge.KnowledgeDatabase
 import com.doomsdaymate.nativeapp.knowledge.KnowledgeImportResult
 import com.doomsdaymate.nativeapp.knowledge.KnowledgeRepository
@@ -93,6 +96,8 @@ class MainActivity : ComponentActivity() {
     private var overlayActive by mutableStateOf(false)
     private var overlayRunning by mutableStateOf(false)
     private var selectedTab by mutableStateOf(0)
+    private var deviceReport by mutableStateOf<DeviceCapabilityReport?>(null)
+    private var deviceProbeRunning by mutableStateOf(false)
     private var completedTaskIds by mutableStateOf(setOf<String>())
     private var notes by mutableStateOf(listOf<String>())
     private var recognizedText by mutableStateOf("")
@@ -286,6 +291,12 @@ class MainActivity : ComponentActivity() {
                                 label = { Text("Журнал") }
                             )
                             NavigationBarItem(
+                                selected = selectedTab == 6,
+                                onClick = { selectedTab = 6 },
+                                icon = { androidx.compose.material3.Icon(Icons.Default.Info, contentDescription = null) },
+                                label = { Text("Устройство") }
+                            )
+                            NavigationBarItem(
                                 selected = selectedTab == 5,
                                 onClick = { selectedTab = 5 },
                                 icon = { androidx.compose.material3.Icon(Icons.Default.Info, contentDescription = null) },
@@ -378,7 +389,7 @@ class MainActivity : ComponentActivity() {
                                     prefs.edit().remove("automation_event_log").apply()
                                 }
                             )
-                            else -> AboutScreen(
+                            5 -> AboutScreen(
                                 importMessage = importMessage,
                                 onPickJson = {
                                     pendingImportFormat = "json"
@@ -392,9 +403,27 @@ class MainActivity : ComponentActivity() {
                                     knowledgeFileLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain"))
                                 }
                             )
+                            else -> DeviceDiagnosticsScreen(
+                                report = deviceReport,
+                                running = deviceProbeRunning,
+                                onInspect = { inspectDeviceCapabilities() }
+                            )
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private fun inspectDeviceCapabilities() {
+        if (deviceProbeRunning) return
+        deviceProbeRunning = true
+        lifecycleScope.launch {
+            try {
+                deviceReport = DeviceCapabilityProbe.inspect(this@MainActivity)
+                deviceReport?.let { recordActivity("Диагностика устройства", it.summary()) }
+            } finally {
+                deviceProbeRunning = false
             }
         }
     }
