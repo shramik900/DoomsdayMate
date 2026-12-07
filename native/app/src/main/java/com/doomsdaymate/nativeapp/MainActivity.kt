@@ -81,6 +81,8 @@ import com.doomsdaymate.nativeapp.reminders.EventReminderScheduler
 import com.doomsdaymate.nativeapp.overlay.DlsMateOverlayService
 import com.doomsdaymate.nativeapp.events.GameActivitiesScreen
 import com.doomsdaymate.nativeapp.beasts.BeastOptimizerScreen
+import com.doomsdaymate.nativeapp.beasts.BeastOcrSnapshot
+import com.doomsdaymate.nativeapp.beasts.BeastScreenOcrParser
 import com.doomsdaymate.nativeapp.automation.AutomationEventLog
 import org.json.JSONArray
 import org.json.JSONObject
@@ -102,6 +104,7 @@ class MainActivity : ComponentActivity() {
     private var completedTaskIds by mutableStateOf(setOf<String>())
     private var notes by mutableStateOf(listOf<String>())
     private var recognizedText by mutableStateOf("")
+    private var beastOcrSnapshot by mutableStateOf<BeastOcrSnapshot?>(null)
     private var screenState by mutableStateOf("UNKNOWN")
     private var foregroundPackage by mutableStateOf("Неизвестно")
     private var ocrReceiverRegistered = false
@@ -157,7 +160,10 @@ class MainActivity : ComponentActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 ScreenCaptureService.ACTION_OCR_RESULT -> {
-                    intent.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT)?.let { recognizedText = it }
+                    intent.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT)?.let {
+                        recognizedText = it
+                        beastOcrSnapshot = BeastScreenOcrParser.parse(it)
+                    }
                     intent.getStringExtra(ScreenCaptureService.EXTRA_SCREEN_STATE)?.let { nextState ->
                         if (nextState != screenState) {
                             screenState = nextState
@@ -396,7 +402,16 @@ class MainActivity : ComponentActivity() {
                                     prefs.edit().remove("automation_event_log").apply()
                                 }
                             )
-                            7 -> BeastOptimizerScreen()
+                            7 -> BeastOptimizerScreen(
+                                ocrSnapshot = beastOcrSnapshot,
+                                onApplyOcr = { snapshot ->
+                                    recordActivity(
+                                        "Данные зверя распознаны",
+                                        "Предварительные поля применены вручную; требуется сверка с игровым экраном."
+                                    )
+                                    beastOcrSnapshot = snapshot
+                                }
+                            )
                             5 -> AboutScreen(
                                 importMessage = importMessage,
                                 onPickJson = {
