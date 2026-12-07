@@ -87,6 +87,18 @@ class GameScreenClassifierTest {
     }
 
     @Test
+    fun recognizesMysteriousTraderFromDistinctiveRussianTitle() {
+        assertEquals(GameScreenClassifier.State.MYSTERIOUS_TRADER_CANDIDATE,
+            GameScreenClassifier.classify("Таинственный торговец"))
+    }
+
+    @Test
+    fun recognizesMysteriousTraderFromOfferCaptionsWhenTitleIsPartial() {
+        assertEquals(GameScreenClassifier.State.MYSTERIOUS_TRADER_CANDIDATE,
+            GameScreenClassifier.classify("торговец Ограничение исцеления тренировка"))
+    }
+
+    @Test
     fun blankTextIsUnknown() {
         assertEquals(GameScreenClassifier.State.UNKNOWN, GameScreenClassifier.classify("  ...  "))
     }
