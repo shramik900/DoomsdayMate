@@ -44,12 +44,12 @@ object GameScreenClassifier {
     )
 
     private val traderSignalPatterns = listOf(
-        Regex("""(?<![\\p{L}\\p{N}])торговц[\\p{L}\\p{N}]*"""),
-        Regex("""(?<![\\p{L}\\p{N}])предложен[\\p{L}\\p{N}]*"""),
-        Regex("""(?<![\\p{L}\\p{N}])огранич[\\p{L}\\p{N}]*"""),
-        Regex("""(?<![\\p{L}\\p{N}])исцелен[\\p{L}\\p{N}]*"""),
-        Regex("""(?<![\\p{L}\\p{N}])тренировк[\\p{L}\\p{N}]*"""),
-        Regex("""(?<![\\p{L}\\p{N}])усилени[\\p{L}\\p{N}]*""")
+        Regex("""(?<![\p{L}\p{N}])торговц[\p{L}\p{N}]*"""),
+        Regex("""(?<![\p{L}\p{N}])предложен[\p{L}\p{N}]*"""),
+        Regex("""(?<![\p{L}\p{N}])огранич[\p{L}\p{N}]*"""),
+        Regex("""(?<![\p{L}\p{N}])исцелен[\p{L}\p{N}]*"""),
+        Regex("""(?<![\p{L}\p{N}])тренировк[\p{L}\p{N}]*"""),
+        Regex("""(?<![\p{L}\p{N}])усилени[\p{L}\p{N}]*""")
     )
 
     private data class ScreenSignals(val state: State, val patterns: List<Regex>)
