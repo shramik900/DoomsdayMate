@@ -5,6 +5,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
+    id("dev.flutter.flutter-gradle-plugin")
 }
 
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
@@ -28,6 +29,10 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 
+}
+
+flutter {
+    source = "../.."
 }
 
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
