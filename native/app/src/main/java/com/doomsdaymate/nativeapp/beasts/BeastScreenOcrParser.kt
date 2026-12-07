@@ -25,20 +25,20 @@ data class BeastOcrSnapshot(
 enum class BeastOcrScreenKind { BEAST_PROFILE, CHIP_DETAILS, UNKNOWN }
 
 object BeastScreenOcrParser {
-    private val levelPattern = Regex("(?i)(?:level|уров(?:ень|ня))\\s*[:：#-]?\\s*(\\d{1,3})(?!\\d)")
-    private val tierPattern = Regex("(?i)(?:tier|rank|ранг|звезд(?:а|ы)?)\\s*[:：#-]?\\s*(\\d{1,2})(?!\\d)")
-    private val fragmentsPattern = Regex("(?i)(?:fragments?|фрагмент(?:ы|ов)?)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
-    private val critPattern = Regex("(?i)\\bcrit(?:ical)?\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
-    private val comboPattern = Regex("(?i)\\bcombo\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
-    private val counterPattern = Regex("(?i)\\bcounter\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
-    private val namePattern = Regex("(?im)^\\s*(?:beast(?:\\s+name)?|зверь)\\s*[:：-]\\s*([^\\r\\n|]{2,40})")
+    private val levelPattern = Regex("(?iu)(?:level|уров(?:ень|ня))\\s*[:：#-]?\\s*(\\d{1,3})(?!\\d)")
+    private val tierPattern = Regex("(?iu)(?:tier|rank|ранг|звезд(?:а|ы)?)\\s*[:：#-]?\\s*(\\d{1,2})(?!\\d)")
+    private val fragmentsPattern = Regex("(?iu)(?:fragments?|фрагмент(?:ы|ов)?)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
+    private val critPattern = Regex("(?iu)\\bcrit(?:ical)?\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
+    private val comboPattern = Regex("(?iu)\\bcombo\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
+    private val counterPattern = Regex("(?iu)\\bcounter\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
+    private val namePattern = Regex("(?ium)^\\s*(?:beast(?:\\s+name)?|зверь)\\s*[:：-]\\s*([^\\r\\n|]{2,40})")
     private val chipPatterns = mapOf(
-        BeastChipSlot.BRAIN to Regex("(?i)\\bbrain\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
-        BeastChipSlot.SPINE to Regex("(?i)\\bspine\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
-        BeastChipSlot.LEFT_ARM to Regex("(?i)(?:left\\s+arm|левая\\s+рука)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
-        BeastChipSlot.RIGHT_ARM to Regex("(?i)(?:right\\s+arm|правая\\s+рука)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
-        BeastChipSlot.LEFT_LEG to Regex("(?i)(?:left\\s+leg|левая\\s+нога)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
-        BeastChipSlot.RIGHT_LEG to Regex("(?i)(?:right\\s+leg|правая\\s+нога)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
+        BeastChipSlot.BRAIN to Regex("(?iu)\\bbrain\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
+        BeastChipSlot.SPINE to Regex("(?iu)\\bspine\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
+        BeastChipSlot.LEFT_ARM to Regex("(?iu)(?:left\\s+arm|левая\\s+рука)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
+        BeastChipSlot.RIGHT_ARM to Regex("(?iu)(?:right\\s+arm|правая\\s+рука)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
+        BeastChipSlot.LEFT_LEG to Regex("(?iu)(?:left\\s+leg|левая\\s+нога)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
+        BeastChipSlot.RIGHT_LEG to Regex("(?iu)(?:right\\s+leg|правая\\s+нога)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
     )
 
     fun parse(ocrText: String): BeastOcrSnapshot {
@@ -46,7 +46,7 @@ object BeastScreenOcrParser {
         if (text.isBlank()) return BeastOcrSnapshot(BeastOcrScreenKind.UNKNOWN, warnings = listOf("OCR не распознал текст."))
 
         val profileSignal = namePattern.containsMatchIn(text) ||
-            Regex("(?i)\\bbeast(?:\\s+base)?\\b|\\blevel\\b|\\brank\\b|уров(?:ень|ня)|ранг").containsMatchIn(text)
+            Regex("(?iu)\\bbeast(?:\\s+base)?\\b|\\blevel\\b|\\brank\\b|уров(?:ень|ня)|ранг").containsMatchIn(text)
         val chipValues = chipPatterns.mapNotNull { (slot, pattern) ->
             extract(pattern, text)?.takeIf { it in 0..1_000_000 }?.let { slot to it }
         }.toMap()
@@ -68,10 +68,10 @@ object BeastScreenOcrParser {
         val name = namePattern.find(text)?.groupValues?.getOrNull(1)?.trim()
             ?.takeIf { it.isNotBlank() && !it.matches(Regex("\\d+")) }
         val element = when {
-            Regex("(?i)\\bfire\\b|огонь").containsMatchIn(text) -> BeastElement.FIRE
-            Regex("(?i)\\bwater\\b|вода").containsMatchIn(text) -> BeastElement.WATER
-            Regex("(?i)\\bgrass\\b|трава").containsMatchIn(text) -> BeastElement.GRASS
-            Regex("(?i)\\bphysical\\b|физическ").containsMatchIn(text) -> BeastElement.PHYSICAL
+            Regex("(?iu)\\bfire\\b|огонь").containsMatchIn(text) -> BeastElement.FIRE
+            Regex("(?iu)\\bwater\\b|вода").containsMatchIn(text) -> BeastElement.WATER
+            Regex("(?iu)\\bgrass\\b|трава").containsMatchIn(text) -> BeastElement.GRASS
+            Regex("(?iu)\\bphysical\\b|физическ").containsMatchIn(text) -> BeastElement.PHYSICAL
             else -> null
         }
         if (kind == BeastOcrScreenKind.UNKNOWN) warnings += "Тип экрана зверя не подтверждён."
