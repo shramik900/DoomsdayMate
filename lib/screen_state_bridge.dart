@@ -58,6 +58,10 @@ class ScreenStateSnapshot {
     required this.icons,
     required this.elements,
     required this.stable,
+    this.visualScreen = 'UNKNOWN',
+    this.visualConfidence = 0,
+    this.visualSignals = const [],
+    this.visualDetectionAvailable = false,
   });
 
   final int timestampMs, width, height;
@@ -65,6 +69,10 @@ class ScreenStateSnapshot {
   final List<ScreenIconDetection> icons;
   final List<ScreenElementAssociation> elements;
   final bool stable;
+  final String visualScreen;
+  final double visualConfidence;
+  final List<String> visualSignals;
+  final bool visualDetectionAvailable;
 
   factory ScreenStateSnapshot.fromMap(Map<dynamic, dynamic> map) => ScreenStateSnapshot(
     timestampMs: (map['timestampMs'] as num?)?.toInt() ?? 0,
@@ -80,6 +88,12 @@ class ScreenStateSnapshot {
         .map((item) => ScreenElementAssociation.fromMap(Map<dynamic, dynamic>.from(item as Map)))
         .toList(growable: false),
     stable: map['stable'] as bool? ?? false,
+    visualScreen: map['visualScreen'] as String? ?? 'UNKNOWN',
+    visualConfidence: (map['visualConfidence'] as num?)?.toDouble() ?? 0,
+    visualSignals: (map['visualSignals'] as List<dynamic>? ?? const [])
+        .whereType<String>()
+        .toList(growable: false),
+    visualDetectionAvailable: map['visualDetectionAvailable'] as bool? ?? false,
   );
 }
 
