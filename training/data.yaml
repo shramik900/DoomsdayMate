@@ -2,12 +2,29 @@ path: ./dataset
 train: images/train
 val: images/val
 
+# Class IDs are used by YOLO annotation .txt files. Keep this order stable.
 names:
-  0: radar_event_marker
-  1: trash_event_marker
-  2: vehicle_marker
-  3: march_marker
-  4: resource_marker
-  5: player_avatar
-  6: notification_badge
-  7: action_button
+  0: building_hq
+  1: icon_garage
+  2: map_marker
+  3: resource_node
+  4: hero_portrait
+  5: hero_skill
+  6: alliance_gift
+  7: alliance_member
+  8: radar_station
+  9: radar_scan
+  10: trader_offer
+  11: offer_discount
+  12: furnace
+  13: smelting
+  14: training_queue
+  15: soldier_training
+  16: icon_resource_food
+  17: icon_resource_oil
+  18: chest_gold
+  19: chest_silver
+  20: beast_marker
+  21: infected_beast
+  22: event_banner
+  23: event_reward
