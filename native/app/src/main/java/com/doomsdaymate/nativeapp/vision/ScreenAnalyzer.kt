@@ -53,16 +53,29 @@ object ScreenAnalyzer {
         if (iconFrame == null) {
             runCatching { onIcons(emptyList()) }
         } else {
-            iconExecutor.execute {
-                try {
-                    val detector = yoloDetector ?: synchronized(this) {
-                        yoloDetector ?: YoloIconDetector(context.applicationContext).also { yoloDetector = it }
+            try {
+                iconExecutor.execute {
+                    var detections = emptyList<ScreenIcon>()
+                    try {
+                        val detector = yoloDetector ?: synchronized(this) {
+                            yoloDetector ?: YoloIconDetector(context.applicationContext).also { yoloDetector = it }
+                        }
+                        detections = detector.detect(iconFrame)
+                    } catch (error: Exception) {
+                        Log.e(TAG, "Icon detection failed; publishing an empty result for this frame", error)
+                    } finally {
+                        // Always complete the icon branch. ScreenCaptureService uses this
+                        // callback as part of its two-branch frame barrier.
+                        runCatching { onIcons(detections) }
+                            .onFailure { Log.e(TAG, "Icon callback failed", it) }
+                        if (!iconFrame.isRecycled) iconFrame.recycle()
                     }
-                    runCatching { onIcons(detector.detect(iconFrame)) }
-                        .onFailure { Log.e(TAG, "Icon callback failed", it) }
-                } finally {
-                    if (!iconFrame.isRecycled) iconFrame.recycle()
                 }
+            } catch (error: Exception) {
+                Log.e(TAG, "Could not schedule icon detection", error)
+                if (!iconFrame.isRecycled) iconFrame.recycle()
+                runCatching { onIcons(emptyList()) }
+                    .onFailure { Log.e(TAG, "Empty icon callback failed", it) }
             }
         }
 
