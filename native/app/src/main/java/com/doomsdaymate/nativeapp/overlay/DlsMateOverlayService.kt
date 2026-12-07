@@ -17,6 +17,7 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import org.json.JSONObject
 import androidx.core.content.ContextCompat
 import com.doomsdaymate.nativeapp.capture.ScreenCaptureService
 
@@ -33,6 +34,7 @@ class DlsMateOverlayService : Service() {
     private var latestColorCues: String = ""
     private var latestVisualEvidence: String = ""
     private var latestLayoutZones: String = ""
+    private var latestScreenStateJson: String = ""
     private var receiverRegistered = false
 
     private val recognitionReceiver = object : BroadcastReceiver() {
@@ -55,6 +57,9 @@ class DlsMateOverlayService : Service() {
             }
             intent.getStringExtra(ScreenCaptureService.EXTRA_LAYOUT_ZONES)?.let {
                 latestLayoutZones = it
+            }
+            intent.getStringExtra(ScreenCaptureService.EXTRA_SCREEN_STATE_JSON)?.let {
+                latestScreenStateJson = it
             }
             refreshRecognitionViews()
         }
@@ -271,8 +276,26 @@ class DlsMateOverlayService : Service() {
         } else {
             "Распознанный текст:\n" + latestRecognizedText.take(500)
         }
+        val detectedIconSummary = runCatching {
+            val root = JSONObject(latestScreenStateJson)
+            val icons = root.optJSONArray("icons")
+            if (icons == null || icons.length() == 0) "YOLO: модель не установлена или значки не найдены."
+            else buildString {
+                append("Игровые значки:\\n")
+                for (index in 0 until minOf(icons.length(), 6)) {
+                    val icon = icons.getJSONObject(index)
+                    val bounds = icon.getJSONObject("bounds")
+                    append("${icon.optString("label")} — ${(icon.optDouble("confidence") * 100).toInt()}%, ")
+                    append("x=${bounds.optInt("left")}–${bounds.optInt("right")}, ")
+                    append("y=${bounds.optInt("top")}–${bounds.optInt("bottom")}\\n")
+                }
+                append(if (root.optBoolean("stable")) "Состояние подтверждено двумя кадрами." else "Ожидаю подтверждения следующего кадра.")
+            }
+        }.getOrDefault("Ожидаю объединённое состояние экрана.")
+
         recognitionTextView?.text = listOf(
             textSummary,
+            detectedIconSummary,
             buttonSummary,
             colorSummary,
             visualEvidenceSummary,
