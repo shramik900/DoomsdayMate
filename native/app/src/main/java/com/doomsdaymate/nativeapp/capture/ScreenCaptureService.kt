@@ -23,6 +23,10 @@ import androidx.core.app.ServiceCompat
 import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
 import com.doomsdaymate.nativeapp.vision.ColorCueDetector
 import com.doomsdaymate.nativeapp.vision.GameScreenClassifier
+import com.doomsdaymate.nativeapp.vision.ScreenStateAggregator
+import com.doomsdaymate.nativeapp.vision.DetectedTextRegion
+import com.doomsdaymate.nativeapp.vision.ScreenIcon
+import com.google.gson.Gson
 import java.util.concurrent.atomic.AtomicBoolean
 
 class ScreenCaptureService : Service() {
@@ -37,9 +41,11 @@ class ScreenCaptureService : Service() {
     private var candidateStateCount = 0
     private var publishedState = GameScreenClassifier.State.UNKNOWN
     private var lastFrameStartedAt = 0L
+    private val screenStateAggregator = ScreenStateAggregator()
+    private val gson = Gson()
 
-    // Full-screen OCR is expensive on mobile; analyze at most once every 1.2 seconds.
-    private val minimumFrameIntervalMs = 1_200L
+    // Target 2.5 analyzed frames/second; back-pressure still allows only one frame in flight.
+    private val minimumFrameIntervalMs = 400L
 
     private val projectionCallback = object : MediaProjection.Callback() {
         override fun onStop() {
@@ -108,7 +114,34 @@ class ScreenCaptureService : Service() {
                     padded.copyPixelsFromBuffer(plane.buffer)
                     val frame = Bitmap.createBitmap(padded, 0, 0, image.width, image.height)
                     padded.recycle()
+                    OverlayMasker.apply(this, frame)
                     var detectedButtons = emptyList<com.doomsdaymate.nativeapp.vision.ButtonCandidate>()
+                    val frameLock = Any()
+                    var frameRegions: List<DetectedTextRegion> = emptyList()
+                    var frameIcons: List<ScreenIcon> = emptyList()
+                    var ocrDone = false
+                    var iconsDone = false
+                    var statePublished = false
+                    fun publishScreenStateIfReady() {
+                        val ready = synchronized(frameLock) {
+                            if (ocrDone && iconsDone && !statePublished) {
+                                statePublished = true
+                                true
+                            } else false
+                        }
+                        if (!ready) return
+                        val state = screenStateAggregator.aggregate(
+                            timestampMs = SystemClock.elapsedRealtime(),
+                            width = frame.width,
+                            height = frame.height,
+                            textRegions = frameRegions,
+                            iconDetections = frameIcons
+                        )
+                        sendBroadcast(
+                            Intent(ACTION_OCR_RESULT).setPackage(packageName)
+                                .putExtra(EXTRA_SCREEN_STATE_JSON, gson.toJson(state))
+                        )
+                    }
                     ScreenAnalyzer.analyze(
                         context = this,
                         bitmap = frame,
@@ -141,6 +174,7 @@ class ScreenCaptureService : Service() {
                             }
                         },
                         onRegions = { regions ->
+                            synchronized(frameLock) { frameRegions = regions }
                             val candidates = com.doomsdaymate.nativeapp.vision.ButtonCandidateDetector.detect(
                                 regions, frame.width, frame.height
                             )
@@ -153,6 +187,10 @@ class ScreenCaptureService : Service() {
                                     .setPackage(packageName)
                                     .putExtra(EXTRA_BUTTON_CANDIDATES, encoded)
                             )
+                        },
+                        onIcons = { icons ->
+                            synchronized(frameLock) { frameIcons = icons; iconsDone = true }
+                            publishScreenStateIfReady()
                         },
                         onColorCues = { cues ->
                             val encoded = cues.joinToString("\n") {
@@ -184,7 +222,11 @@ class ScreenCaptureService : Service() {
                                     .putExtra(EXTRA_VISUAL_EVIDENCE, evidence)
                             )
                         },
-                        onFinished = { analyzing.set(false) }
+                        onFinished = {
+                            synchronized(frameLock) { ocrDone = true }
+                            publishScreenStateIfReady()
+                            analyzing.set(false)
+                        }
                     )
                 }
             } catch (error: Exception) {
@@ -244,5 +286,6 @@ class ScreenCaptureService : Service() {
         const val EXTRA_COLOR_CUES = "color_cues"
         const val EXTRA_VISUAL_EVIDENCE = "visual_evidence"
         const val EXTRA_LAYOUT_ZONES = "layout_zones"
+        const val EXTRA_SCREEN_STATE_JSON = "screen_state_json"
     }
 }
