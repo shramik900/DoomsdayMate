@@ -118,6 +118,7 @@ class DlsMateOverlayService : Service() {
                             lp.x = (startX - dx).coerceAtLeast(0)
                             lp.y = (startY + dy).coerceAtLeast(0)
                             windowManager.updateViewLayout(v, lp)
+                            updateOverlayMask(v, "bubble")
                             return true
                         }
                         MotionEvent.ACTION_UP -> {
@@ -132,6 +133,7 @@ class DlsMateOverlayService : Service() {
         bubble = view
         runCatching {
             windowManager.addView(view, params(dp(58), dp(58)))
+            updateOverlayMask(view, "bubble")
             getSharedPreferences("doomsdaymate_overlay", MODE_PRIVATE).edit()
                 .putBoolean("running", true).apply()
         }.onFailure {
@@ -144,6 +146,7 @@ class DlsMateOverlayService : Service() {
     private fun togglePanel() {
         if (panel != null) {
             runCatching { windowManager.removeView(panel) }
+            clearOverlayMask("panel")
             panel = null
             recognitionStateView = null
             recognitionTextView = null
@@ -204,6 +207,7 @@ class DlsMateOverlayService : Service() {
         }
         runCatching {
             windowManager.addView(card, panelParams)
+            updateOverlayMask(card, "panel")
             refreshRecognitionViews()
         }.onFailure {
             panel = null
@@ -287,11 +291,32 @@ class DlsMateOverlayService : Service() {
         panel?.let { runCatching { windowManager.removeView(it) } }
         bubble = null
         panel = null
+        clearOverlayMask("bubble")
+        clearOverlayMask("panel")
         recognitionStateView = null
         recognitionTextView = null
         getSharedPreferences("doomsdaymate_overlay", MODE_PRIVATE).edit()
             .putBoolean("running", false).apply()
         super.onDestroy()
+    }
+
+    private fun updateOverlayMask(view: View, key: String) {
+        view.post {
+            val location = IntArray(2)
+            view.getLocationOnScreen(location)
+            getSharedPreferences("doomsdaymate_overlay_mask", MODE_PRIVATE).edit()
+                .putInt("${key}_left", location[0])
+                .putInt("${key}_top", location[1])
+                .putInt("${key}_right", location[0] + view.width)
+                .putInt("${key}_bottom", location[1] + view.height)
+                .apply()
+        }
+    }
+
+    private fun clearOverlayMask(key: String) {
+        getSharedPreferences("doomsdaymate_overlay_mask", MODE_PRIVATE).edit()
+            .remove("${key}_left").remove("${key}_top")
+            .remove("${key}_right").remove("${key}_bottom").apply()
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
