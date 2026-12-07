@@ -31,7 +31,7 @@ object BeastScreenOcrParser {
     private val critPattern = Regex("(?i)\\bcrit(?:ical)?\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
     private val comboPattern = Regex("(?i)\\bcombo\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
     private val counterPattern = Regex("(?i)\\bcounter\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
-    private val namePattern = Regex("(?i)(?:beast|зверь)\\s*(?:name|имя)?\\s*[:：-]\\s*([^\\n|]{2,40})")
+    private val namePattern = Regex("(?im)^\\s*(?:beast(?:\\s+name)?|зверь)\\s*[:：-]\\s*([^\\r\\n|]{2,40})")
     private val chipPatterns = mapOf(
         BeastChipSlot.BRAIN to Regex("(?i)\\bbrain\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
         BeastChipSlot.SPINE to Regex("(?i)\\bspine\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
