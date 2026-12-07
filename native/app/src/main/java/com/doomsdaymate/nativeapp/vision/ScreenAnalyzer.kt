@@ -22,6 +22,10 @@ object ScreenAnalyzer {
     private val analysisExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "DlsMateOcrWorker").apply { priority = Thread.NORM_PRIORITY - 1 }
     }
+    private val iconExecutor: ExecutorService = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "DlsMateIconWorker").apply { priority = Thread.NORM_PRIORITY - 1 }
+    }
+    @Volatile private var yoloDetector: YoloIconDetector? = null
 
     fun initializeOpenCv(): Boolean = runCatching { OpenCVLoader.initLocal() }
         .onFailure { Log.e(TAG, "OpenCV initialization failed", it) }
@@ -34,12 +38,32 @@ object ScreenAnalyzer {
         onText: (String) -> Unit = {},
         onRegions: (List<DetectedTextRegion>) -> Unit = {},
         onColorCues: (List<ColorCueDetector.Candidate>) -> Unit = {},
-        onFinished: () -> Unit = {}
+        onIcons: (List<ScreenIcon>) -> Unit = {},
+        onFinished: () -> Unit = {},
     ) {
         if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) {
             Log.w(TAG, "Ignoring invalid OCR bitmap")
+            runCatching { onIcons(emptyList()) }
             runCatching(onFinished).onFailure { Log.e(TAG, "OCR completion callback failed", it) }
             return
+        }
+
+        // Detector owns a separate frame copy and never blocks the OCR worker.
+        val iconFrame = runCatching { bitmap.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull()
+        if (iconFrame == null) {
+            runCatching { onIcons(emptyList()) }
+        } else {
+            iconExecutor.execute {
+                try {
+                    val detector = yoloDetector ?: synchronized(this) {
+                        yoloDetector ?: YoloIconDetector(context.applicationContext).also { yoloDetector = it }
+                    }
+                    runCatching { onIcons(detector.detect(iconFrame)) }
+                        .onFailure { Log.e(TAG, "Icon callback failed", it) }
+                } finally {
+                    if (!iconFrame.isRecycled) iconFrame.recycle()
+                }
+            }
         }
 
         val task = try {
