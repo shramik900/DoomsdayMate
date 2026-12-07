@@ -8,7 +8,7 @@ Expected model path:
 Expected labels path:
 `native/app/src/main/assets/models/dls_icons_labels.txt`
 
-The label order must exactly match the class-channel order used when training/exporting the model. The current list is an initial annotation taxonomy only; it is not a trained model and must be reviewed against a labeled Doomsday: Last Survivors dataset before training.
+The 24 labels in `dls_icons_labels.txt` must exactly match the class-channel order in `training/data.yaml`. They form the minimum two-signal vocabulary for 12 visual screen profiles. The list is an annotation taxonomy, not a trained model; each class still needs verified examples from real Doomsday: Last Survivors screenshots.
 
 Expected input/output contract:
 - Input: float32 RGB [1, 640, 640, 3], values normalized to [0,1].
@@ -16,4 +16,4 @@ Expected input/output contract:
 - Output boxes are decoded into captured-screen pixel coordinates.
 - Confidence threshold: 0.35; class-wise NMS IoU: 0.45.
 
-Until a compatible trained `dls_icons_yolo.tflite` is supplied, the detector intentionally returns no detections. OCR and screen capture continue normally.
+Until a compatible trained `dls_icons_yolo.tflite` is supplied, the detector intentionally returns no detections and the app reports visual detection as unavailable. OCR and screen capture continue normally. Run `training/train_export.py` after collecting and validating the annotated dataset; it exports the model and rewrites this label file in the exact training order.
