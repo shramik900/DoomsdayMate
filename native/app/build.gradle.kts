@@ -76,6 +76,7 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     implementation("org.opencv:opencv:4.10.0")
+    implementation("org.tensorflow:tensorflow-lite:2.16.1")
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.8.0")
     testImplementation("junit:junit:4.13.2")
