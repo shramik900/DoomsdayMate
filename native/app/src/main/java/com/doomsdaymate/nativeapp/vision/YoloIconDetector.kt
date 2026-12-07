@@ -2,6 +2,10 @@ package com.doomsdaymate.nativeapp.vision
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Rect
 import android.util.Log
 import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter
@@ -10,6 +14,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * YOLOv8/YOLO11 TFLite adapter for single-output detection models.
@@ -59,24 +64,62 @@ class YoloIconDetector(context: Context) : Closeable {
         val model = interpreter ?: return emptyList()
         if (labels.isEmpty() || bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) return emptyList()
         return runCatching {
-            val scaled = Bitmap.createScaledBitmap(bitmap, INPUT_SIZE, INPUT_SIZE, true)
-            val input = ByteBuffer.allocateDirect(1 * INPUT_SIZE * INPUT_SIZE * 3 * 4)
-                .order(ByteOrder.nativeOrder())
-            val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
-            scaled.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
-            pixels.forEach { pixel ->
-                input.putFloat(((pixel shr 16) and 0xff) / 255f)
-                input.putFloat(((pixel shr 8) and 0xff) / 255f)
-                input.putFloat((pixel and 0xff) / 255f)
+            val inputTensor = model.getInputTensor(0)
+            require(inputTensor.dataType() == DataType.FLOAT32) {
+                "YOLO input must be float32, got ${inputTensor.dataType()}"
             }
-            input.rewind()
-            if (scaled !== bitmap) scaled.recycle()
+            require(inputTensor.shape().contentEquals(intArrayOf(1, INPUT_SIZE, INPUT_SIZE, 3))) {
+                "Unsupported YOLO input shape: ${inputTensor.shape().contentToString()}"
+            }
+            val outputTensor = model.getOutputTensor(0)
+            require(outputTensor.dataType() == DataType.FLOAT32) {
+                "YOLO output must be float32, got ${outputTensor.dataType()}"
+            }
 
-            val shape = model.getOutputTensor(0).shape()
-            require(shape.size == 3 && shape[0] == 1) { "Unsupported YOLO output shape: ${shape.contentToString()}" }
-            val output = Array(1) { Array(shape[1]) { FloatArray(shape[2]) } }
-            model.run(input, output)
-            decode(output[0], shape[1], shape[2], bitmap.width, bitmap.height)
+            // Match Ultralytics' aspect-preserving letterbox preprocessing (RGB, pad=114).
+            val scale = min(
+                INPUT_SIZE.toFloat() / bitmap.width,
+                INPUT_SIZE.toFloat() / bitmap.height
+            )
+            val resizedWidth = (bitmap.width * scale).roundToInt().coerceIn(1, INPUT_SIZE)
+            val resizedHeight = (bitmap.height * scale).roundToInt().coerceIn(1, INPUT_SIZE)
+            val padLeft = (INPUT_SIZE - resizedWidth) / 2
+            val padTop = (INPUT_SIZE - resizedHeight) / 2
+            val letterboxed = Bitmap.createBitmap(INPUT_SIZE, INPUT_SIZE, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(letterboxed)
+            canvas.drawColor(Color.rgb(114, 114, 114))
+            canvas.drawBitmap(
+                bitmap,
+                null,
+                Rect(padLeft, padTop, padLeft + resizedWidth, padTop + resizedHeight),
+                Paint(Paint.FILTER_BITMAP_FLAG)
+            )
+
+            try {
+                val input = ByteBuffer.allocateDirect(1 * INPUT_SIZE * INPUT_SIZE * 3 * 4)
+                    .order(ByteOrder.nativeOrder())
+                val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
+                letterboxed.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
+                pixels.forEach { pixel ->
+                    input.putFloat(((pixel shr 16) and 0xff) / 255f)
+                    input.putFloat(((pixel shr 8) and 0xff) / 255f)
+                    input.putFloat((pixel and 0xff) / 255f)
+                }
+                input.rewind()
+
+                val shape = outputTensor.shape()
+                require(shape.size == 3 && shape[0] == 1) {
+                    "Unsupported YOLO output shape: ${shape.contentToString()}"
+                }
+                val output = Array(1) { Array(shape[1]) { FloatArray(shape[2]) } }
+                model.run(input, output)
+                decode(
+                    output[0], shape[1], shape[2], bitmap.width, bitmap.height,
+                    scale, padLeft, padTop
+                )
+            } finally {
+                letterboxed.recycle()
+            }
         }.onFailure { Log.e(TAG, "YOLO inference failed", it) }.getOrDefault(emptyList())
     }
 
@@ -85,7 +128,10 @@ class YoloIconDetector(context: Context) : Closeable {
         dimA: Int,
         dimB: Int,
         frameWidth: Int,
-        frameHeight: Int
+        frameHeight: Int,
+        scale: Float,
+        padLeft: Int,
+        padTop: Int
     ): List<ScreenIcon> {
         val channelsFirst = dimA == labels.size + 4
         val attributes = if (channelsFirst) dimA else dimB
@@ -97,8 +143,6 @@ class YoloIconDetector(context: Context) : Closeable {
         fun value(candidate: Int, attribute: Int): Float =
             if (channelsFirst) tensor[attribute][candidate] else tensor[candidate][attribute]
 
-        val scaleX = frameWidth.toFloat() / INPUT_SIZE
-        val scaleY = frameHeight.toFloat() / INPUT_SIZE
         val detections = ArrayList<Detection>()
         for (i in 0 until candidates) {
             val cx = value(i, 0)
@@ -112,10 +156,10 @@ class YoloIconDetector(context: Context) : Closeable {
                 if (score > bestScore) { bestScore = score; bestClass = classIndex }
             }
             if (bestClass < 0 || bestScore < CONFIDENCE_THRESHOLD) continue
-            val left = ((cx - w / 2f) * scaleX).toInt().coerceIn(0, frameWidth - 1)
-            val top = ((cy - h / 2f) * scaleY).toInt().coerceIn(0, frameHeight - 1)
-            val right = ((cx + w / 2f) * scaleX).toInt().coerceIn(left + 1, frameWidth)
-            val bottom = ((cy + h / 2f) * scaleY).toInt().coerceIn(top + 1, frameHeight)
+            val left = (((cx - w / 2f) - padLeft) / scale).toInt().coerceIn(0, frameWidth - 1)
+            val top = (((cy - h / 2f) - padTop) / scale).toInt().coerceIn(0, frameHeight - 1)
+            val right = (((cx + w / 2f) - padLeft) / scale).toInt().coerceIn(left + 1, frameWidth)
+            val bottom = (((cy + h / 2f) - padTop) / scale).toInt().coerceIn(top + 1, frameHeight)
             detections += Detection(labels[bestClass], bestScore, ScreenRect(left, top, right, bottom))
         }
         return detections.groupBy { it.label }.values.flatMap { group ->
