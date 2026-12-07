@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'screen_state_bridge.dart';
 
 void main() => runApp(const DoomsdayMateApp());
 
@@ -42,6 +43,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   int tab = 0;
+  final Stream<ScreenStateSnapshot> _screenStates = ScreenStateBridge().states;
   late final SharedPreferencesAsync prefs;
   bool loaded = false;
   final TextEditingController noteController = TextEditingController();
@@ -202,6 +204,8 @@ class _HomePageState extends State<HomePage> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        _screenStateCard(),
+        const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -252,6 +256,50 @@ class _HomePageState extends State<HomePage> {
       ],
     );
   }
+
+
+  Widget _screenStateCard() => StreamBuilder<ScreenStateSnapshot>(
+    stream: _screenStates,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return const Card(child: ListTile(
+          leading: Icon(Icons.sensors_off),
+          title: Text('Анализ игрового экрана'),
+          subtitle: Text('Android-мост Flutter пока не подключён. Нативный анализатор продолжает работать в отдельном приложении.'),
+        ));
+      }
+      final state = snapshot.data;
+      if (state == null) {
+        return const Card(child: ListTile(
+          leading: Icon(Icons.radar),
+          title: Text('Анализ игрового экрана'),
+          subtitle: Text('Ожидание данных от Android…'),
+        ));
+      }
+      final preview = state.texts.take(3).map((item) => item.text).join(' · ');
+      final icons = state.icons.take(4).map((item) => item.label).join(', ');
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              const Icon(Icons.radar, color: Color(0xFF6545D8)),
+              const SizedBox(width: 8),
+              const Expanded(child: Text('Анализ игрового экрана', style: TextStyle(fontWeight: FontWeight.bold))),
+              Text(state.stable ? 'Стабильно' : 'Проверка', style: TextStyle(
+                color: state.stable ? Colors.green : Colors.orange,
+                fontWeight: FontWeight.w600,
+              )),
+            ]),
+            const SizedBox(height: 8),
+            Text('Текст: ${state.texts.length} блоков · Иконки: ${state.icons.length}'),
+            if (preview.isNotEmpty) Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
+            if (icons.isNotEmpty) Text('Объекты: $icons', maxLines: 2, overflow: TextOverflow.ellipsis),
+          ]),
+        ),
+      );
+    },
+  );
 
   Widget _statCard(String title, String value, IconData icon) => Card(
     child: Padding(
