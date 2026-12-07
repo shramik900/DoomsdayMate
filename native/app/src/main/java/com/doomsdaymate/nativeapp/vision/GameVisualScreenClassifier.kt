@@ -111,11 +111,11 @@ object GameVisualScreenClassifier {
             return unknown()
         }
 
-        val labels = icons.asSequence()
-            .filter { it.confidence.isFinite() && it.confidence >= minimumConfidence && it.confidence <= 1f }
-            .map { normalize(it.label) }
-            .filter { it.isNotBlank() }
-            .toSet()
+        val validDetections = icons.filter {
+            it.confidence.isFinite() && it.confidence >= minimumConfidence &&
+                it.confidence <= 1f && normalize(it.label).isNotBlank()
+        }
+        val labels = validDetections.map { normalize(it.label) }.toSet()
 
         if (labels.isEmpty()) return unknown()
 
@@ -135,9 +135,9 @@ object GameVisualScreenClassifier {
 
         val (screen, matched) = winners.single()
         // Confidence reflects both detector certainty and agreement count.
-        val detectorMean = icons.asSequence()
+        val detectorMean = validDetections.asSequence()
             .filter { normalize(it.label) in matched }
-            .map { it.confidence.coerceIn(0f, 1f) }
+            .map { it.confidence }
             .average()
             .toFloat()
         val agreement = (matched.size / 3f).coerceIn(0.67f, 1f)
