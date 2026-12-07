@@ -12,7 +12,6 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.EventChannel
-import io.flutter.plugins.GeneratedPluginRegistrant
 import androidx.core.content.ContextCompat
 
 /**
@@ -50,8 +49,8 @@ class DlsMateApplication : Application() {
     override fun onCreate() {
         super.onCreate()
 
+        // FlutterEngine(Context) automatically registers generated Flutter plugins.
         val engine = FlutterEngine(this)
-        GeneratedPluginRegistrant.registerWith(engine)
 
         EventChannel(engine.dartExecutor.binaryMessenger, SCREEN_STATE_CHANNEL)
             .setStreamHandler(object : EventChannel.StreamHandler {
