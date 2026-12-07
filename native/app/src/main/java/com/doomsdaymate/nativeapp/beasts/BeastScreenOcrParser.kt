@@ -25,20 +25,20 @@ data class BeastOcrSnapshot(
 enum class BeastOcrScreenKind { BEAST_PROFILE, CHIP_DETAILS, UNKNOWN }
 
 object BeastScreenOcrParser {
-    private val levelPattern = Regex("(?i)(?:level|уров(?:ень|ня))\\s*[:：#-]?\\s*(\\d{1,3})")
-    private val tierPattern = Regex("(?i)(?:tier|rank|ранг|звезд(?:а|ы)?)\\s*[:：#-]?\\s*(\\d{1,2})")
-    private val fragmentsPattern = Regex("(?i)(?:fragments?|фрагмент(?:ы|ов)?)\\s*[:：#-]?\\s*(\\d{1,6})")
-    private val critPattern = Regex("(?i)\\bcrit(?:ical)?\\b\\s*[:：#-]?\\s*(\\d{1,6})")
-    private val comboPattern = Regex("(?i)\\bcombo\\b\\s*[:：#-]?\\s*(\\d{1,6})")
-    private val counterPattern = Regex("(?i)\\bcounter\\b\\s*[:：#-]?\\s*(\\d{1,6})")
+    private val levelPattern = Regex("(?i)(?:level|уров(?:ень|ня))\\s*[:：#-]?\\s*(\\d{1,3})(?!\\d)")
+    private val tierPattern = Regex("(?i)(?:tier|rank|ранг|звезд(?:а|ы)?)\\s*[:：#-]?\\s*(\\d{1,2})(?!\\d)")
+    private val fragmentsPattern = Regex("(?i)(?:fragments?|фрагмент(?:ы|ов)?)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
+    private val critPattern = Regex("(?i)\\bcrit(?:ical)?\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
+    private val comboPattern = Regex("(?i)\\bcombo\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
+    private val counterPattern = Regex("(?i)\\bcounter\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
     private val namePattern = Regex("(?i)(?:beast|зверь)\\s*(?:name|имя)?\\s*[:：-]\\s*([^\\n|]{2,40})")
     private val chipPatterns = mapOf(
-        BeastChipSlot.BRAIN to Regex("(?i)\\bbrain\\b\\s*[:：#-]?\\s*(\\d{1,6})"),
-        BeastChipSlot.SPINE to Regex("(?i)\\bspine\\b\\s*[:：#-]?\\s*(\\d{1,6})"),
-        BeastChipSlot.LEFT_ARM to Regex("(?i)(?:left\\s+arm|левая\\s+рука)\\s*[:：#-]?\\s*(\\d{1,6})"),
-        BeastChipSlot.RIGHT_ARM to Regex("(?i)(?:right\\s+arm|правая\\s+рука)\\s*[:：#-]?\\s*(\\d{1,6})"),
-        BeastChipSlot.LEFT_LEG to Regex("(?i)(?:left\\s+leg|левая\\s+нога)\\s*[:：#-]?\\s*(\\d{1,6})"),
-        BeastChipSlot.RIGHT_LEG to Regex("(?i)(?:right\\s+leg|правая\\s+нога)\\s*[:：#-]?\\s*(\\d{1,6})")
+        BeastChipSlot.BRAIN to Regex("(?i)\\bbrain\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
+        BeastChipSlot.SPINE to Regex("(?i)\\bspine\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
+        BeastChipSlot.LEFT_ARM to Regex("(?i)(?:left\\s+arm|левая\\s+рука)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
+        BeastChipSlot.RIGHT_ARM to Regex("(?i)(?:right\\s+arm|правая\\s+рука)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
+        BeastChipSlot.LEFT_LEG to Regex("(?i)(?:left\\s+leg|левая\\s+нога)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
+        BeastChipSlot.RIGHT_LEG to Regex("(?i)(?:right\\s+leg|правая\\s+нога)\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
     )
 
     fun parse(ocrText: String): BeastOcrSnapshot {
