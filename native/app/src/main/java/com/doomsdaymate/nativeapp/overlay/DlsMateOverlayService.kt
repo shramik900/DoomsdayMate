@@ -231,6 +231,7 @@ class DlsMateOverlayService : Service() {
             "ALLIANCE_CANDIDATE" -> "Состояние: возможно, экран альянса (предварительно)"
             "RESEARCH_CANDIDATE" -> "Состояние: возможно, исследования (предварительно)"
             "EVENTS_CANDIDATE" -> "Состояние: возможно, события (предварительно)"
+            "MYSTERIOUS_TRADER_CANDIDATE" -> "Состояние: найден экран Таинственного торговца (предварительно)"
             else -> "Состояние: экран пока не распознан"
         }
         val buttonSummary = latestButtonCandidates
