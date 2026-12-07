@@ -45,7 +45,8 @@ object BeastScreenOcrParser {
         val text = ocrText.replace('：', ':').trim()
         if (text.isBlank()) return BeastOcrSnapshot(BeastOcrScreenKind.UNKNOWN, warnings = listOf("OCR не распознал текст."))
 
-        val profileSignal = Regex("(?i)\\bbeast(?:\\s+base)?\\b|\\blevel\\b|\\brank\\b|звер(?:ь|я)?|уров(?:ень|ня)").containsMatchIn(text)
+        val profileSignal = namePattern.containsMatchIn(text) ||
+            Regex("(?i)\\bbeast(?:\\s+base)?\\b|\\blevel\\b|\\brank\\b|уров(?:ень|ня)|ранг").containsMatchIn(text)
         val chipValues = chipPatterns.mapNotNull { (slot, pattern) ->
             extract(pattern, text)?.takeIf { it in 0..1_000_000 }?.let { slot to it }
         }.toMap()
