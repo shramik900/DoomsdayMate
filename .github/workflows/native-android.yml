@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - native-kotlin-rebuild
+      - 'feature/**'
     paths:
       - "native/**"
       - ".github/workflows/native-android.yml"
