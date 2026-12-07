@@ -27,6 +27,9 @@ object ScreenAnalyzer {
     }
     @Volatile private var yoloDetector: YoloIconDetector? = null
 
+    /** True only when both the trained model and its matching labels are installed. */
+    fun isYoloModelReady(): Boolean = yoloDetector?.isReady == true
+
     fun initializeOpenCv(): Boolean = runCatching { OpenCVLoader.initLocal() }
         .onFailure { Log.e(TAG, "OpenCV initialization failed", it) }
         .getOrDefault(false)
