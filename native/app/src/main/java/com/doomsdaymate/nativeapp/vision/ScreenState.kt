@@ -25,7 +25,7 @@ data class ScreenRect(
     }
 
     fun distanceTo(other: ScreenRect): Float =
-        hypot(centerX - other.centerX, centerY - other.centerY)
+        hypot((centerX - other.centerX).toDouble(), (centerY - other.centerY).toDouble()).toFloat()
 }
 
 data class ScreenText(
@@ -89,7 +89,7 @@ class ScreenStateAggregator(
                 it.bounds.right <= width && it.bounds.bottom <= height
         }
 
-        val maxDistance = hypot(width.toFloat(), height.toFloat()) * maxAssociationDistanceRatio
+        val maxDistance = hypot(width.toDouble(), height.toDouble()).toFloat() * maxAssociationDistanceRatio
         val elements = icons.map { icon ->
             val related = texts.map { text ->
                 text to icon.bounds.distanceTo(text.bounds)
