@@ -293,6 +293,18 @@ class _HomePageState extends State<HomePage> {
             ]),
             const SizedBox(height: 8),
             Text('Текст: ${state.texts.length} блоков · Иконки: ${state.icons.length}'),
+            if (state.visualDetectionAvailable)
+              Text(
+                state.visualScreen == 'UNKNOWN'
+                    ? 'Визуальный экран: пока не определён'
+                    : 'Визуальный экран: ${state.visualScreen} · ${(state.visualConfidence * 100).round()}%',
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              )
+            else
+              const Text(
+                'YOLO-модель не установлена: визуальное распознавание значков пока недоступно',
+                style: TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w600),
+              ),
             if (preview.isNotEmpty) Text(preview, maxLines: 2, overflow: TextOverflow.ellipsis),
             if (icons.isNotEmpty) Text('Объекты: $icons', maxLines: 2, overflow: TextOverflow.ellipsis),
           ]),
