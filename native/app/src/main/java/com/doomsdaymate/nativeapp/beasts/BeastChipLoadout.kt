@@ -61,7 +61,8 @@ data class BeastChipLoadout(
         get() = BeastChipSlot.values().toSet() - chips.map { it.slot }.toSet()
 
     val isComplete: Boolean
-        get() = chips.size == BeastChipSlot.values().size && duplicateSlots.isEmpty() && missingSlots.isEmpty()
+        get() = chips.size == BeastChipSlot.values().size && duplicateSlots.isEmpty() &&
+            missingSlots.isEmpty() && chips.all { it.validationErrors().isEmpty() }
 
     fun validationErrors(): List<String> = buildList {
         if (duplicateSlots.isNotEmpty()) add("Повторяются слоты: ${duplicateSlots.joinToString { it.label }}.")
