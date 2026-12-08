@@ -86,3 +86,39 @@ object SurvivorPlanner {
         return keys.associateWith { key -> right.statTotals.getValue(key) - left.statTotals.getValue(key) }
     }
 }
+
+/** A named, locally persisted snapshot of a manually selected survivor team. */
+data class SavedSurvivorTeam(
+    val id: String,
+    val name: String,
+    val memberIds: Set<String>,
+    val createdAtEpochMs: Long
+) {
+    init {
+        require(id.isNotBlank())
+        require(name.isNotBlank())
+    }
+}
+
+data class SurvivorTeamComparison(
+    val left: SurvivorPlanResult,
+    val right: SurvivorPlanResult,
+    val statDeltas: Map<String, Double>,
+    val leftOnlyStats: Set<String>,
+    val rightOnlyStats: Set<String>,
+    val scoreDelta: Double
+)
+
+object SurvivorTeamLibrary {
+    fun compare(left: SurvivorPlanResult, right: SurvivorPlanResult): SurvivorTeamComparison {
+        val shared = left.statTotals.keys intersect right.statTotals.keys
+        return SurvivorTeamComparison(
+            left = left,
+            right = right,
+            statDeltas = shared.associateWith { key -> right.statTotals.getValue(key) - left.statTotals.getValue(key) },
+            leftOnlyStats = left.statTotals.keys - right.statTotals.keys,
+            rightOnlyStats = right.statTotals.keys - left.statTotals.keys,
+            scoreDelta = right.weightedScore - left.weightedScore
+        )
+    }
+}
