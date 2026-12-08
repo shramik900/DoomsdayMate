@@ -9,7 +9,8 @@ on:
       - .github/workflows/prepare-dls-dataset.yml
       - training/validate_training_setup.py
       - training/prepare_dataset.py
-      - training/validate_dataset.py
+      - training/validate_dataset.py training/train_export.py
+      - training/train_export.py
 
 permissions:
   contents: read
