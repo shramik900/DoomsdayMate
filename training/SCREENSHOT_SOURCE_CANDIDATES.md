@@ -53,3 +53,21 @@ Store a copy only after permission/license is confirmed. Record:
 - whether the image contains personal/player identifiers (blur or exclude them).
 
 Do not treat promotional artwork, ads, collab art, thumbnails, or UI mockups as detector training screenshots. Do not fabricate missing UI states or annotate an unrelated icon as one of the three target classes.
+
+
+## Additional targeted community leads (found 2026-12-09)
+
+| Source | Relevant evidence | Rights and status |
+|---|---|---|
+| https://www.youtube.com/watch?v=ald-sRnXUuM | Community video explicitly titled “Doomsday last survivors free healing”; better targeted lead than generic gameplay. The page description alone does not confirm a usable frame or the exact UI class. | Creator-owned video; request permission before extracting frames or training. |
+| https://doomsday-last-survivors.fandom.com/wiki/Category:Talent_images | Community wiki lists talent-tree image files including “Ranged Squad talents.png”, “Attack talents.png”, “Skills talents.png” and “Support talents.png”. Possible reference for identifying the game's ranged/shooter upgrade UI, not yet confirmed as the exact `war_shooter_up` class. | Wiki says community content is CC BY-SA unless otherwise noted. Verify each file's author, source, and individual license; attribute and comply with share-alike. |
+| https://doomsday-last-survivors.fandom.com/wiki/Ranged_Squad | Documents actual ranged-squad talent tree and its ATK/DEF/HP/speed upgrades. Useful to identify the correct target state before annotation. | Page text is CC BY-SA unless otherwise noted; images need per-file license review. |
+| https://doomsday-last-survivors.fandom.com/wiki/Angela | Documents Angela's healing skills (“Medical Attention”, “Field Surgery”, “Morphine Doses”). A good reference to identify what the healing UI should depict. | Page text is CC BY-SA unless otherwise noted; images need per-file license review. |
+| https://doomsday-last-survivors.fandom.com/wiki/Liam_McFadden | Documents “First Aid Operations” and the healing factor for lightly wounded squads. | Page text is CC BY-SA unless otherwise noted; images need per-file license review. |
+| https://doomsdayguides.blogspot.com/ | Community guide pages include game UI images and tutorials such as alliance, auto-rally, and hero guides. Individual image rights are not established by the page. | Candidate source only; obtain creator permission or verify individual licenses. |
+
+The two healing videos are leads for manual review, not proof that the frames contain the desired detector bounding box. The wiki pages help identify the correct feature but do not replace current-version in-game captures.
+
+## Current acquisition result
+
+No image has been imported into the training dataset yet. Online sources found so far either have unverified rights (official store / YouTube / community blog) or require per-file license and attribution checks (Fandom). The only defensible next step for training data is to obtain explicit permission for selected creator material or capture the missing screens directly in the user's own game session.
