@@ -17,6 +17,7 @@ import shutil
 from pathlib import Path
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".webp"}
+BOUNDARY_EPSILON = 1e-4
 
 
 def sha256(path: Path) -> str:
@@ -36,13 +37,30 @@ def valid_label(path: Path, class_count: int) -> list[str]:
         parts = line.split()
         if len(parts) != 5:
             raise ValueError(f"{path}:{line_no}: expected 5 YOLO fields")
-        cls = int(parts[0])
-        coords = [float(v) for v in parts[1:]]
+        try:
+            cls = int(parts[0])
+            x, y, width, height = map(float, parts[1:])
+        except ValueError as exc:
+            raise ValueError(f"{path}:{line_no}: non-numeric YOLO value") from exc
         if not 0 <= cls < class_count:
             raise ValueError(f"{path}:{line_no}: class id {cls} outside 0..{class_count-1}")
-        if any(v < 0 or v > 1 for v in coords) or coords[2] <= 0 or coords[3] <= 0:
+        values = (x, y, width, height)
+        if not all(map(lambda value: value == value and abs(value) != float("inf"), values)):
+            raise ValueError(f"{path}:{line_no}: non-finite coordinate")
+        if not (0 <= x <= 1 and 0 <= y <= 1 and 0 < width <= 1 and 0 < height <= 1):
             raise ValueError(f"{path}:{line_no}: invalid normalized xywh")
-        rows.append(line)
+        left, top = x - width / 2, y - height / 2
+        right, bottom = x + width / 2, y + height / 2
+        overflow = max(0.0, -left, -top, right - 1.0, bottom - 1.0)
+        if overflow > BOUNDARY_EPSILON:
+            raise ValueError(f"{path}:{line_no}: bounding box exceeds image by {overflow:.7f}")
+        # Roboflow exports can contain tiny floating-point overshoots (a few
+        # millionths). Clip only those negligible edge errors, never real boxes.
+        left, top = max(0.0, left), max(0.0, top)
+        right, bottom = min(1.0, right), min(1.0, bottom)
+        width, height = right - left, bottom - top
+        x, y = (left + right) / 2, (top + bottom) / 2
+        rows.append(f"{cls} {x:.8f} {y:.8f} {width:.8f} {height:.8f}")
     return rows
 
 
@@ -68,14 +86,14 @@ def main() -> None:
         if not label.is_file():
             missing.append(img.name)
             continue
-        valid_label(label, args.classes)
-        pairs.append((img, label))
+        normalized_rows = valid_label(label, args.classes)
+        pairs.append((img, label, normalized_rows))
     if missing:
         raise SystemExit("Missing labels for: " + ", ".join(missing[:20]))
     if len(pairs) < 10:
         raise SystemExit("Need at least 10 labeled frames before creating a split.")
 
-    groups: dict[str, list[tuple[Path, Path]]] = {}
+    groups: dict[str, list[tuple[Path, Path, list[str]]]] = {}
     for pair in pairs:
         group = pair[0].stem.split("__", 1)[0]
         groups.setdefault(group, []).append(pair)
@@ -96,15 +114,16 @@ def main() -> None:
     }
 
     manifest = ["filename,split,capture_group,sha256"]
+    clipped_boxes = 0
     for split, group_ids in split_groups.items():
         for group in sorted(group_ids):
-            for img, label in groups[group]:
+            for img, label, normalized_rows in groups[group]:
                 dst_img = args.out / "images" / split / img.name
                 dst_lbl = args.out / "labels" / split / (img.stem + ".txt")
                 dst_img.parent.mkdir(parents=True, exist_ok=True)
                 dst_lbl.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(img, dst_img)
-                shutil.copy2(label, dst_lbl)
+                dst_lbl.write_text("\n".join(normalized_rows) + ("\n" if normalized_rows else ""), encoding="utf-8")
                 manifest.append(f"{img.name},{split},{group},{sha256(img)}")
 
     (args.out / "manifest.csv").write_text("\n".join(manifest) + "\n", encoding="utf-8")
@@ -112,6 +131,7 @@ def main() -> None:
     print("Split counts: " + ", ".join(
         f"{s}={sum(len(groups[g]) for g in gs)}" for s, gs in split_groups.items()
     ))
+    print("Tiny floating-point bbox overflows are clipped; larger annotation errors fail.")
     print(f"Manifest: {args.out / 'manifest.csv'}")
 
 
