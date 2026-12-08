@@ -1,0 +1,7 @@
+source_id,dataset,workspace,project,version,listed_images,license,source_url,visual_review,usage_status,notes
+"RF-001","HARVEST","ai-bot-jtj2y","harvest-qeozi","23","357","MIT","https://universe.roboflow.com/ai-bot-jtj2y/harvest-qeozi","PREVIEW_CONFIRMED_DLS_UI","CANDIDATE_DATASET","Resource HUD, building and shelter screenshots; visual sample inspected."
+"RF-002","HEAL","ai-bot-jtj2y","heal-smqer","20","314","CC BY 4.0","https://universe.roboflow.com/ai-bot-jtj2y/heal-smqer","PREVIEW_CONFIRMED_DLS_UI","CANDIDATE_DATASET","Hospital/healing controls; screenshot sample visually matches DLS UI."
+"RF-003","WORLD_SEARCH","ai-bot-jtj2y","world_search","24","105","CC BY 4.0","https://universe.roboflow.com/ai-bot-jtj2y/world_search","PREVIEW_CONFIRMED_DLS_UI","CANDIDATE_DATASET","World map search and resource collection controls."
+"RF-004","BUILD","ai-bot-jtj2y","build-gwlsq","15","319","CC BY 4.0","https://universe.roboflow.com/ai-bot-jtj2y/build-gwlsq","PREVIEW_CONFIRMED_DLS_UI","CANDIDATE_DATASET","Building and resource upgrade controls."
+"RF-005","MARCHES","ai-bot-jtj2y","marches","3","158","CC BY 4.0","https://universe.roboflow.com/ai-bot-jtj2y/marches","PREVIEW_CONFIRMED_DLS_UI","CANDIDATE_DATASET","March, battle, flag and map markers."
+"RF-006","Doomsday","testworkspace-aqjwp","doomsday","8","67","CC BY 4.0","https://universe.roboflow.com/testworkspace-aqjwp/doomsday","PREVIEW_CONFIRMED_DLS_UI","CANDIDATE_DATASET","Healing queue and troop-type controls; older dataset, inspect version drift."
