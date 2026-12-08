@@ -8,6 +8,8 @@ on:
     paths:
       - .github/workflows/prepare-dls-dataset.yml
       - training/validate_training_setup.py
+      - training/prepare_dataset.py
+      - training/validate_dataset.py
 
 permissions:
   contents: read
@@ -30,7 +32,7 @@ jobs:
         working-directory: training
         run: python validate_training_setup.py
       - name: Compile dataset scripts
-        run: python -m py_compile training/download_roboflow_sources.py training/prepare_dataset.py training/validate_training_setup.py
+        run: python -m py_compile training/download_roboflow_sources.py training/prepare_dataset.py training/validate_training_setup.py training/validate_dataset.py
       - name: Download pinned DLS datasets
         env:
           ROBOFLOW_API_KEY: ${{ secrets.ROBOFLOW_API_KEY }}
@@ -39,6 +41,9 @@ jobs:
       - name: Split dataset into train, validation and test
         working-directory: training
         run: python prepare_dataset.py --raw raw --out dataset --classes 62
+      - name: Audit dataset annotations and split integrity
+        working-directory: training
+        run: python validate_dataset.py --dataset dataset --classes 62
       - name: Upload prepared dataset and provenance
         uses: actions/upload-artifact@v4
         with:
