@@ -56,6 +56,25 @@ class BeastScreenOcrParserTest {
         assertEquals(BeastElement.WATER, parsed.element)
     }
 
+    @Test fun parsesOnlyExplicitChipSlotStatPairsForManualTransfer() {
+        val parsed = BeastScreenOcrParser.parse(
+            """
+            Chip Details
+            Brain ATK: 125.5
+            Spine HP: 2400
+            Левая рука ЗАЩИТА: 18
+            Правая нога CRIT: 7
+            Left Arm 999
+            """.trimIndent()
+        )
+        assertEquals(BeastOcrScreenKind.CHIP_DETAILS, parsed.screenKind)
+        assertEquals(125.5, parsed.chipStats[BeastChipSlot.BRAIN]?.get("ATK") ?: 0.0, 0.0001)
+        assertEquals(2400.0, parsed.chipStats[BeastChipSlot.SPINE]?.get("HP") ?: 0.0, 0.0001)
+        assertEquals(18.0, parsed.chipStats[BeastChipSlot.LEFT_ARM]?.get("DEF") ?: 0.0, 0.0001)
+        assertEquals(7.0, parsed.chipStats[BeastChipSlot.RIGHT_LEG]?.get("CRIT") ?: 0.0, 0.0001)
+        assertFalse(parsed.chipStats[BeastChipSlot.LEFT_ARM]?.containsKey("999") == true)
+    }
+
     @Test fun rejectsOutOfRangeAndAmbiguousValues() {
         val parsed = BeastScreenOcrParser.parse(
             """
