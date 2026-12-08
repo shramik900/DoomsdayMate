@@ -1,0 +1,141 @@
+[
+  {
+    "source_id": "RF-001",
+    "name": "HARVEST",
+    "workspace": "ai-bot-jtj2y",
+    "project": "harvest-qeozi",
+    "version": 23,
+    "count": 357,
+    "license": "MIT",
+    "url": "https://universe.roboflow.com/ai-bot-jtj2y/harvest-qeozi",
+    "classes": [
+      "wood",
+      "food",
+      "achivment",
+      "esc",
+      "fuel",
+      "help",
+      "help_map",
+      "hero_lvl_up",
+      "serum",
+      "steel",
+      "war_fighter",
+      "war_rider",
+      "war_shooter",
+      "war_vehicle"
+    ]
+  },
+  {
+    "source_id": "RF-002",
+    "name": "HEAL",
+    "workspace": "ai-bot-jtj2y",
+    "project": "heal-smqer",
+    "version": 20,
+    "count": 314,
+    "license": "CC BY 4.0",
+    "url": "https://universe.roboflow.com/ai-bot-jtj2y/heal-smqer",
+    "classes": [
+      "button_all",
+      "button_clear",
+      "button_deep_heal",
+      "button_deep_map",
+      "button_heal",
+      "button_help",
+      "button_map",
+      "input_box"
+    ]
+  },
+  {
+    "source_id": "RF-003",
+    "name": "WORLD_SEARCH",
+    "workspace": "ai-bot-jtj2y",
+    "project": "world_search",
+    "version": 24,
+    "count": 105,
+    "license": "CC BY 4.0",
+    "url": "https://universe.roboflow.com/ai-bot-jtj2y/world_search",
+    "classes": [
+      "wood",
+      "food",
+      "alliance_res_collect_button",
+      "fuel",
+      "loupe",
+      "res_collect_button",
+      "search_button",
+      "search_input_box",
+      "search_lair",
+      "steel"
+    ]
+  },
+  {
+    "source_id": "RF-004",
+    "name": "BUILD",
+    "workspace": "ai-bot-jtj2y",
+    "project": "build-gwlsq",
+    "version": 15,
+    "count": 319,
+    "license": "CC BY 4.0",
+    "url": "https://universe.roboflow.com/ai-bot-jtj2y/build-gwlsq",
+    "classes": [
+      "base_arsenal",
+      "base_heal",
+      "base_lab",
+      "base_nova",
+      "base_recruitment",
+      "base_store",
+      "build_speedup",
+      "build_support",
+      "build_upgrade",
+      "check_up_continuous",
+      "esc",
+      "res_food_up",
+      "res_fuel",
+      "res_iron_up",
+      "res_serum_up",
+      "res_wood_up",
+      "wall_up",
+      "war_fighter_up",
+      "war_rider_up",
+      "war_shooter_up",
+      "war_vehicle_up"
+    ]
+  },
+  {
+    "source_id": "RF-005",
+    "name": "MARCHES",
+    "workspace": "ai-bot-jtj2y",
+    "project": "marches",
+    "version": 3,
+    "count": 158,
+    "license": "CC BY 4.0",
+    "url": "https://universe.roboflow.com/ai-bot-jtj2y/marches",
+    "classes": [
+      "marches_battle",
+      "marches_flag",
+      "marches_map",
+      "marches_peace"
+    ]
+  },
+  {
+    "source_id": "RF-006",
+    "name": "Doomsday",
+    "workspace": "testworkspace-aqjwp",
+    "project": "doomsday",
+    "version": 8,
+    "count": 67,
+    "license": "CC BY 4.0",
+    "url": "https://universe.roboflow.com/testworkspace-aqjwp/doomsday",
+    "classes": [
+      "archers",
+      "buttons",
+      "finish_heal",
+      "heal_btn",
+      "healing",
+      "injury",
+      "reset_queue",
+      "riders",
+      "start_heal",
+      "text_input"
+    ]
+  }
+]
