@@ -1,0 +1,132 @@
+package com.doomsdaymate.nativeapp.survivors
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun SurvivorPlannerScreen() {
+    val survivors = remember { mutableStateListOf<SurvivorProfile>() }
+    val selected = remember { mutableStateListOf<String>() }
+    var name by remember { mutableStateOf("") }
+    var role by remember { mutableStateOf("") }
+    var atk by remember { mutableStateOf("") }
+    var hp by remember { mutableStateOf("") }
+    var def by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf<SurvivorPlanResult?>(null) }
+    var message by remember { mutableStateOf("Добавьте выживших вручную по данным игрового экрана.") }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Оптимизатор выживших", style = MaterialTheme.typography.headlineSmall)
+        Text(
+            "Ручной учёт состава и характеристик. Игра не предоставляет сюда данные автоматически; бонусы связей не угадываются.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Добавить выжившего", style = MaterialTheme.typography.titleMedium)
+                OutlinedTextField(name, { name = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Имя") }, singleLine = true)
+                OutlinedTextField(role, { role = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Роль / специализация") }, singleLine = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(atk, { atk = it }, modifier = Modifier.weight(1f), label = { Text("ATK") }, singleLine = true)
+                    OutlinedTextField(hp, { hp = it }, modifier = Modifier.weight(1f), label = { Text("HP") }, singleLine = true)
+                    OutlinedTextField(def, { def = it }, modifier = Modifier.weight(1f), label = { Text("DEF") }, singleLine = true)
+                }
+                Button(
+                    onClick = {
+                        val attack = atk.toDoubleOrNull()
+                        val health = hp.toDoubleOrNull()
+                        val defense = def.toDoubleOrNull()
+                        if (name.isBlank() || listOf(attack, health, defense).any { it == null || !it.isFinite() || it < 0.0 }) {
+                            message = "Укажите имя и неотрицательные числовые ATK, HP и DEF."
+                        } else {
+                            val id = "survivor_" + (survivors.size + 1) + "_" + name.trim().lowercase().hashCode().toUInt().toString(16)
+                            survivors.add(SurvivorProfile(id, name.trim(), role.trim(),
+                                mapOf("atk" to attack!!, "hp" to health!!, "def" to defense!!)))
+                            selected.add(id)
+                            name = ""; role = ""; atk = ""; hp = ""; def = ""
+                            result = null
+                            message = "Выживший добавлен. Отметьте состав и нажмите «Рассчитать»."
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Добавить в список") }
+            }
+        }
+        Text("Состав команды", style = MaterialTheme.typography.titleLarge)
+        if (survivors.isEmpty()) {
+            Text("Список пока пуст.")
+        } else {
+            survivors.forEach { survivor ->
+                Card(Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text(survivor.name, style = MaterialTheme.typography.titleMedium)
+                            Text(survivor.role.ifBlank { "Роль не указана" }, style = MaterialTheme.typography.bodySmall)
+                            Text("ATK ${survivor.stats["atk"]} · HP ${survivor.stats["hp"]} · DEF ${survivor.stats["def"]}",
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        Checkbox(checked = survivor.id in selected, onCheckedChange = {
+                            if (it) selected.add(survivor.id) else selected.remove(survivor.id)
+                            result = null
+                        })
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    result = SurvivorPlanner.evaluate(
+                        survivors.toList(), selected.toSet(),
+                        mapOf("atk" to 1.0, "hp" to 0.1, "def" to 0.5),
+                        emptyList()
+                    )
+                    message = "Расчёт выполнен по введённым характеристикам. Веса ATK/HP/DEF условные и редактируемые в коде."
+                }, modifier = Modifier.weight(1f)) { Text("Рассчитать") }
+                TextButton(onClick = { selected.clear(); result = null }) { Text("Очистить состав") }
+            }
+        }
+        Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        result?.let { plan ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Результат расчёта", style = MaterialTheme.typography.titleLarge)
+                    Text("Участников: ${plan.members.size}")
+                    Text("ATK: ${plan.statTotals["atk"] ?: 0.0}")
+                    Text("HP: ${plan.statTotals["hp"] ?: 0.0}")
+                    Text("DEF: ${plan.statTotals["def"] ?: 0.0}")
+                    Text("Условный балл: ${"%.2f".format(plan.weightedScore)}")
+                    Text("Связи не учтены: их бонусы нужно подтвердить и добавить отдельно.",
+                        style = MaterialTheme.typography.bodySmall)
+                    plan.warnings.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+    }
+}
