@@ -19,6 +19,8 @@ python validate_dataset.py --dataset dataset --classes 62
 
 ## Обучение и экспорт
 
+Для запуска на бесплатном GPU Google Colab откройте `DLSMate_YOLO_Training.ipynb` в каталоге `training`. Выберите GPU runtime, загрузите ZIP из GitHub Actions, выполните аудит и начните с 30 эпох. Блокнот скачивает TFLite-модель и JSON-отчёт после успешной проверки.
+
 После аудита и дополнения редких классов:
 
 ```bash
