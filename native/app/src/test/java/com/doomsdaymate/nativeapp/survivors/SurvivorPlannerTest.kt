@@ -50,6 +50,21 @@ class SurvivorPlannerTest {
         SurvivorPlanner.evaluate(listOf(a, a.copy(name = "Duplicate")), setOf("a"), emptyMap(), emptyList())
     }
 
+    @Test fun savedTeamComparisonReportsSharedAndExclusiveStats() {
+        val left = SurvivorPlanner.evaluate(listOf(a), setOf("a"), mapOf("atk" to 1.0), emptyList())
+        val right = SurvivorPlanner.evaluate(listOf(b), setOf("b"), mapOf("atk" to 1.0), emptyList())
+        val comparison = SurvivorTeamLibrary.compare(left, right)
+        assertEquals(-80.0, comparison.statDeltas["atk"]!!, 0.001)
+        assertTrue(comparison.leftOnlyStats.contains("hp"))
+        assertTrue(comparison.rightOnlyStats.contains("hp"))
+        assertEquals(-80.0, comparison.scoreDelta, 0.001)
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun savedTeamRequiresName() {
+        SavedSurvivorTeam("id", " ", setOf("a"), 1L)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun invalidStatWeightsAreRejected() {
         SurvivorPlanner.evaluate(listOf(a), setOf("a"), mapOf("atk" to Double.NaN), emptyList())
