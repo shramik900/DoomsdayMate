@@ -9,7 +9,7 @@ on:
       - .github/workflows/prepare-dls-dataset.yml
       - training/validate_training_setup.py
       - training/prepare_dataset.py
-      - training/validate_dataset.py training/train_export.py
+      - training/validate_dataset.py
       - training/train_export.py
 
 permissions:
@@ -33,7 +33,7 @@ jobs:
         working-directory: training
         run: python validate_training_setup.py
       - name: Compile dataset scripts
-        run: python -m py_compile training/download_roboflow_sources.py training/prepare_dataset.py training/validate_training_setup.py training/validate_dataset.py
+        run: python -m py_compile training/download_roboflow_sources.py training/prepare_dataset.py training/validate_training_setup.py training/validate_dataset.py training/train_export.py
       - name: Download pinned DLS datasets
         env:
           ROBOFLOW_API_KEY: ${{ secrets.ROBOFLOW_API_KEY }}
