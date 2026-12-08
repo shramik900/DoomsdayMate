@@ -26,6 +26,7 @@ fun BeastOptimizerScreen(
     var counter by remember { mutableStateOf("0") }
     var inheritance by remember { mutableStateOf("0") }
     var supportAtk by remember { mutableStateOf("0") }
+    var currentChips by remember { mutableStateOf(BeastChipSlot.entries.map { BeastChip(it) }) }
     val currentTier = tier.toIntOrNull()?.coerceIn(0, 13) ?: 0
     val currentFragments = fragments.toIntOrNull()?.coerceAtLeast(0) ?: 0
     val nextCost = BeastPlanner.fragmentsForNextTier(currentTier)
@@ -50,7 +51,27 @@ fun BeastOptimizerScreen(
                     snapshot.combo?.let { Text("Combo: $it") }
                     snapshot.counter?.let { Text("Counter: $it") }
                     snapshot.element?.let { Text("Стихия: ${it.label}") }
-                    snapshot.chipValues.forEach { (slot, value) -> Text("Чип ${slot.label}: $value") }
+                    snapshot.chipValues.forEach { (slot, value) -> Text("Число возле слота ${slot.label}: $value (не переносится как характеристика)") }
+                    snapshot.chipStats.forEach { (slot, stats) ->
+                        Text("Проверяемые данные ${slot.label}: ${stats.entries.joinToString { "${it.key}=${it.value}" }}")
+                        Button(onClick = {
+                            currentChips = currentChips.toMutableList().also { list ->
+                                val index = list.indexOfFirst { it.slot == slot }
+                                if (index >= 0) {
+                                    val old = list[index]
+                                    val first = stats.entries.firstOrNull()
+                                    list[index] = old.copy(
+                                        name = old.name.ifBlank { "OCR-поля" },
+                                        primaryStat = first?.key ?: old.primaryStat,
+                                        primaryStatValue = first?.value ?: old.primaryStatValue,
+                                        secondaryStats = old.secondaryStats + stats.filterKeys { it != first?.key },
+                                        source = "ocr-reviewed",
+                                        confidence = null
+                                    )
+                                }
+                            }
+                        }) { Text("Подтвердить и применить в слот ${slot.label}") }
+                    }
                     snapshot.warnings.forEach { Text("• $it", color = Color(0xFF946200), style = MaterialTheme.typography.bodySmall) }
                     Button(
                         onClick = {
@@ -67,7 +88,7 @@ fun BeastOptimizerScreen(
                         enabled = snapshot.screenKind != BeastOcrScreenKind.UNKNOWN &&
                             (snapshot.name != null || snapshot.level != null || snapshot.tier != null ||
                                 snapshot.fragments != null || snapshot.crit != null || snapshot.combo != null ||
-                                snapshot.counter != null || snapshot.element != null || snapshot.chipValues.isNotEmpty())
+                                snapshot.counter != null || snapshot.element != null || snapshot.chipValues.isNotEmpty() || snapshot.chipStats.isNotEmpty())
                     ) { Text("Применить распознанные поля") }
                 }
             }
@@ -122,7 +143,6 @@ fun BeastOptimizerScreen(
             Text("Расчётная вероятность: CRIT ${pct(crit)}% • Combo ${pct(combo)}% • Counter ${pct(counter)}%")
             Text("Формула X / (X + 600). Это расчёт по опубликованной формуле, не прогноз гарантированного результата боя.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
         } }
-        var currentChips by remember { mutableStateOf(BeastChipSlot.entries.map { BeastChip(it) }) }
         var alternativeChips by remember { mutableStateOf(BeastChipSlot.entries.map { BeastChip(it) }) }
         val currentLoadout = BeastChipLoadout(currentChips)
         val alternativeLoadout = BeastChipLoadout(alternativeChips)
