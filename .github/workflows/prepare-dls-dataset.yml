@@ -43,6 +43,17 @@ jobs:
       - name: Diagnose missing target classes in raw labels
         working-directory: training
         run: python diagnose_source_coverage.py --root . --out target_source_coverage.csv
+      - name: Preserve raw source coverage report even when the gate fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dlsmate-source-coverage-diagnostic
+          path: |
+            training/target_source_coverage.csv
+            training/roboflow_download_manifest.csv
+            training/roboflow_source_downloads.csv
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Split dataset into train, validation and test
         working-directory: training
         run: python prepare_dataset.py --raw raw --out dataset --classes 62
