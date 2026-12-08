@@ -8,6 +8,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.LaunchedEffect
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
 import java.util.Locale
 
 @Composable
@@ -26,7 +30,22 @@ fun BeastOptimizerScreen(
     var counter by remember { mutableStateOf("0") }
     var inheritance by remember { mutableStateOf("0") }
     var supportAtk by remember { mutableStateOf("0") }
-    var currentChips by remember { mutableStateOf(BeastChipSlot.entries.map { BeastChip(it) }) }
+    val context = LocalContext.current
+    val chipPrefs = remember(context) { context.getSharedPreferences("beast_chip_loadouts", android.content.Context.MODE_PRIVATE) }
+    val chipListType = remember { object : TypeToken<List<BeastChip>>() {}.type }
+    val gson = remember { Gson() }
+    fun loadSavedChips(key: String): List<BeastChip> = runCatching {
+        gson.fromJson<List<BeastChip>>(chipPrefs.getString(key, null), chipListType)
+            ?.takeIf { it.isNotEmpty() }?.let { saved ->
+                BeastChipSlot.entries.map { slot -> saved.firstOrNull { it.slot == slot } ?: BeastChip(slot) }
+            } ?: BeastChipSlot.entries.map { BeastChip(it) }
+    }.getOrDefault(BeastChipSlot.entries.map { BeastChip(it) })
+    var currentChips by remember { mutableStateOf(loadSavedChips("current")) }
+    var alternativeChips by remember { mutableStateOf(loadSavedChips("alternative")) }
+    LaunchedEffect(currentChips, alternativeChips) {
+        chipPrefs.edit().putString("current", gson.toJson(currentChips))
+            .putString("alternative", gson.toJson(alternativeChips)).apply()
+    }
     val currentTier = tier.toIntOrNull()?.coerceIn(0, 13) ?: 0
     val currentFragments = fragments.toIntOrNull()?.coerceAtLeast(0) ?: 0
     val nextCost = BeastPlanner.fragmentsForNextTier(currentTier)
@@ -143,7 +162,6 @@ fun BeastOptimizerScreen(
             Text("Расчётная вероятность: CRIT ${pct(crit)}% • Combo ${pct(combo)}% • Counter ${pct(counter)}%")
             Text("Формула X / (X + 600). Это расчёт по опубликованной формуле, не прогноз гарантированного результата боя.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
         } }
-        var alternativeChips by remember { mutableStateOf(BeastChipSlot.entries.map { BeastChip(it) }) }
         val currentLoadout = BeastChipLoadout(currentChips)
         val alternativeLoadout = BeastChipLoadout(alternativeChips)
         val comparison = BeastChipLoadoutComparison.compare(currentLoadout, alternativeLoadout)
