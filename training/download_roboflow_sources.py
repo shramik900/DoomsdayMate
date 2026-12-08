@@ -73,18 +73,16 @@ def find_label(image_path: Path, dataset_root: Path) -> Path:
 
 
 def iter_images(dataset_root: Path, data: dict):
-    for split in ("train", "valid", "val", "test"):
-        entry = data.get(split)
-        if not entry:
+    # Roboflow YAML paths vary (some are ../train/images); discover actual
+    # split folders relative to the extracted dataset instead of trusting cwd.
+    seen = set()
+    for images_dir in dataset_root.rglob("images"):
+        if not images_dir.is_dir():
             continue
-        path = Path(entry)
-        path = path if path.is_absolute() else dataset_root / path
-        if path.is_file():
-            for line in path.read_text(encoding="utf-8").splitlines():
-                candidate = Path(line.strip())
-                yield candidate if candidate.is_absolute() else dataset_root / candidate
-        elif path.is_dir():
-            yield from sorted(p for p in path.rglob("*") if p.suffix.lower() in IMAGE_EXTS)
+        for image in sorted(p for p in images_dir.rglob("*") if p.suffix.lower() in IMAGE_EXTS):
+            if image.resolve() not in seen:
+                seen.add(image.resolve())
+                yield image
 
 
 def main() -> None:
