@@ -86,3 +86,21 @@ The diagnostic artifact was successfully preserved even though the coverage gate
 This points to missing annotations / taxonomy mismatch in the published source exports, not a split bug: the zero counts were measured before train/validation/test splitting. Do not silently relabel `input_box` as `text_input` or `war_shooter` as `war_shooter_up`; verify the intended object definition visually first.
 
 Diagnostic artifact: GitHub Actions run https://github.com/shramik900/DoomsdayMate/actions/runs/48189536041 (artifact `dlsmate-source-coverage-diagnostic`).
+
+
+## Further source review (2026-12-09)
+
+| Source | New findings | Dataset decision |
+|---|---|---|
+| https://doomsday.quest/talents/ | Talent Planner describes talent-tree values and states that its data comes from in-game screens. The fetched page exposed no direct image assets. It is useful for understanding upgrade categories and the vocabulary around ranged-squad talents. | Reference only; no screenshot file was available to license or annotate. |
+| https://doomsday.quest/scanner/ | Site advertises a hero screenshot scanner. The landing page links to the scanner, but the fetched public page did not expose a reusable screenshot dataset or direct image links. | No training images obtained. Do not scrape user-uploaded screenshots or private user data. |
+| https://www.youtube.com/watch?v=M20Hl1ZzMCY | “Best Auto Healing Guide | Doomsday Last Survivors” by ArmouRedGG, published 2024-07-26; description explicitly discusses hospital and troop auto-healing. Strong lead for locating authentic healing UI. | Creator-owned video; request explicit permission for frame extraction and ML training. |
+| https://www.youtube.com/watch?v=HtET5zi8cYg | “Auto Healing Guide | Troops Always Battle Ready” by ArmouRedGG, published 2024-05-30. Another focused healing walkthrough. | Creator-owned video; request explicit permission before frame extraction/training. |
+| https://www.reddit.com/r/DoomsdayLastSurvivors/comments/1y20qgd/i_made_a_free_guide_site_for_doomsday_last/ | Site author reports that some talent-plan data came from in-game screenshots contributed by a community member. This confirms a potential route to ask for permission from the contributor, but does not grant rights to the images. | Contact author/contributor and obtain written permission plus original image files and attribution terms. |
+
+### Updated status
+
+- Healing: two additional targeted auto-healing video leads found; no licensed frames obtained.
+- Upgrade UI: the Talent Planner provides stronger semantic reference for ranged-squad talents, but no direct screenshot asset was exposed.
+- Text input: no new verified screenshot source found; still requires a genuine in-game text-entry capture or a creator-provided image with explicit permission.
+- No new image files were added to the dataset, and no annotations were fabricated.
