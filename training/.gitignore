@@ -1,0 +1,8 @@
+# Generated Roboflow exports and training data (never commit raw screenshots)
+roboflow_downloads/
+raw/images/
+raw/labels/
+dataset/
+runs/
+*.pt
+*.tflite
