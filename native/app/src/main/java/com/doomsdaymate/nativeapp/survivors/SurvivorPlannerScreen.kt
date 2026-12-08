@@ -18,6 +18,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import com.google.gson.Gson
+import com.google.gson.reflect.TypeToken
+import java.util.UUID
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,8 +33,27 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun SurvivorPlannerScreen() {
-    val survivors = remember { mutableStateListOf<SurvivorProfile>() }
-    val selected = remember { mutableStateListOf<String>() }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("survivor_planner", android.content.Context.MODE_PRIVATE) }
+    val gson = remember { Gson() }
+    val survivorType = remember { object : TypeToken<List<SurvivorProfile>>() {}.type }
+    val survivors = remember {
+        val saved = runCatching {
+            gson.fromJson<List<SurvivorProfile>>(prefs.getString("survivors", null), survivorType)
+        }.getOrNull().orEmpty()
+        mutableStateListOf<SurvivorProfile>().apply { addAll(saved) }
+    }
+    val selected = remember {
+        mutableStateListOf<String>().apply {
+            addAll(prefs.getStringSet("selected_survivors", emptySet()).orEmpty())
+        }
+    }
+    LaunchedEffect(survivors.toList(), selected.toList()) {
+        prefs.edit()
+            .putString("survivors", gson.toJson(survivors.toList()))
+            .putStringSet("selected_survivors", selected.toSet())
+            .apply()
+    }
     var name by remember { mutableStateOf("") }
     var role by remember { mutableStateOf("") }
     var atk by remember { mutableStateOf("") }
@@ -66,7 +90,7 @@ fun SurvivorPlannerScreen() {
                         if (name.isBlank() || listOf(attack, health, defense).any { it == null || !it.isFinite() || it < 0.0 }) {
                             message = "Укажите имя и неотрицательные числовые ATK, HP и DEF."
                         } else {
-                            val id = "survivor_" + (survivors.size + 1) + "_" + name.trim().lowercase().hashCode().toUInt().toString(16)
+                            val id = UUID.randomUUID().toString()
                             survivors.add(SurvivorProfile(id, name.trim(), role.trim(),
                                 mapOf("atk" to attack!!, "hp" to health!!, "def" to defense!!)))
                             selected.add(id)
@@ -92,10 +116,20 @@ fun SurvivorPlannerScreen() {
                             Text("ATK ${survivor.stats["atk"]} · HP ${survivor.stats["hp"]} · DEF ${survivor.stats["def"]}",
                                 style = MaterialTheme.typography.bodySmall)
                         }
-                        Checkbox(checked = survivor.id in selected, onCheckedChange = {
-                            if (it) selected.add(survivor.id) else selected.remove(survivor.id)
-                            result = null
-                        })
+                        Column {
+                            Checkbox(checked = survivor.id in selected, onCheckedChange = {
+                                if (it) {
+                                    if (survivor.id !in selected) selected.add(survivor.id)
+                                } else selected.remove(survivor.id)
+                                result = null
+                            })
+                            TextButton(onClick = {
+                                survivors.remove(survivor)
+                                selected.remove(survivor.id)
+                                result = null
+                                message = "Выживший удалён из локального списка."
+                            }) { Text("Удалить") }
+                        }
                     }
                 }
             }
