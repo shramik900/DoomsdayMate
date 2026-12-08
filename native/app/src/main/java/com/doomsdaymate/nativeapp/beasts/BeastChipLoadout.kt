@@ -86,18 +86,24 @@ data class BeastChipLoadout(
 data class BeastChipLoadoutComparison(
     val leftTotals: Map<String, Double>,
     val rightTotals: Map<String, Double>,
-    /** Positive means the right loadout has more of that explicitly entered stat. */
-    val deltas: Map<String, Double>
+    /** Deltas exist only where both loadouts have an explicitly entered value. */
+    val deltas: Map<String, Double>,
+    val onlyLeftStats: Set<String>,
+    val onlyRightStats: Set<String>
 ) {
     companion object {
         fun compare(left: BeastChipLoadout, right: BeastChipLoadout): BeastChipLoadoutComparison {
             val leftTotals = left.statTotals()
             val rightTotals = right.statTotals()
-            val keys = (leftTotals.keys + rightTotals.keys).toSortedSet()
-            val deltas = keys.associateWith { key ->
-                (rightTotals[key] ?: 0.0) - (leftTotals[key] ?: 0.0)
-            }
-            return BeastChipLoadoutComparison(leftTotals, rightTotals, deltas)
+            val sharedKeys = (leftTotals.keys intersect rightTotals.keys).toSortedSet()
+            val deltas = sharedKeys.associateWith { key -> rightTotals.getValue(key) - leftTotals.getValue(key) }
+            return BeastChipLoadoutComparison(
+                leftTotals = leftTotals,
+                rightTotals = rightTotals,
+                deltas = deltas,
+                onlyLeftStats = leftTotals.keys - rightTotals.keys,
+                onlyRightStats = rightTotals.keys - leftTotals.keys
+            )
         }
     }
 }
