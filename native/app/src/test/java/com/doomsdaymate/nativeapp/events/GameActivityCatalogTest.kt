@@ -15,10 +15,17 @@ class GameActivityCatalogTest {
         assertNotNull(GameActivityCatalog.find("Bounty Ground"))
         assertNotNull(GameActivityCatalog.find("Archipelago Raid"))
         assertNotNull(GameActivityCatalog.find("ежедневные задания"))
+        assertNotNull(GameActivityCatalog.find("Survivor System"))
+        assertNotNull(GameActivityCatalog.find("Survivor Shop"))
+        assertNotNull(GameActivityCatalog.find("Doomsday Express"))
+        assertNotNull(GameActivityCatalog.find("Z-Virus Expedition"))
     }
 
-    @Test fun catalogEntriesDoNotDefaultToVerified() {
-        assertTrue(GameActivityCatalog.all.all { it.evidenceStatus == EvidenceStatus.LEAD })
+    @Test fun catalogDoesNotMarkUnverifiedActivitiesAsVerified() {
+        assertTrue(GameActivityCatalog.all.none { it.evidenceStatus == EvidenceStatus.VERIFIED })
+        assertEquals(EvidenceStatus.PARTIALLY_CONFIRMED, GameActivityCatalog.find("beast_invasion")?.evidenceStatus)
+        assertNotNull(GameActivityCatalog.find("Biohazard Frenzy"))
+        assertNotNull(GameActivityCatalog.find("Beast Exploration"))
     }
 
     @Test fun noAutomationWithoutExplicitUserConfirmedLevel() {

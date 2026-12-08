@@ -46,6 +46,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -80,6 +82,10 @@ import com.doomsdaymate.nativeapp.vision.ScreenAnalyzer
 import com.doomsdaymate.nativeapp.reminders.EventReminderScheduler
 import com.doomsdaymate.nativeapp.overlay.DlsMateOverlayService
 import com.doomsdaymate.nativeapp.events.GameActivitiesScreen
+import com.doomsdaymate.nativeapp.beasts.BeastOptimizerScreen
+import com.doomsdaymate.nativeapp.beasts.BeastOcrSnapshot
+import com.doomsdaymate.nativeapp.beasts.BeastScreenOcrParser
+import com.doomsdaymate.nativeapp.survivors.SurvivorPlannerScreen
 import com.doomsdaymate.nativeapp.automation.AutomationEventLog
 import org.json.JSONArray
 import org.json.JSONObject
@@ -101,6 +107,7 @@ class MainActivity : ComponentActivity() {
     private var completedTaskIds by mutableStateOf(setOf<String>())
     private var notes by mutableStateOf(listOf<String>())
     private var recognizedText by mutableStateOf("")
+    private var beastOcrSnapshot by mutableStateOf<BeastOcrSnapshot?>(null)
     private var screenState by mutableStateOf("UNKNOWN")
     private var foregroundPackage by mutableStateOf("Неизвестно")
     private var ocrReceiverRegistered = false
@@ -156,7 +163,10 @@ class MainActivity : ComponentActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 ScreenCaptureService.ACTION_OCR_RESULT -> {
-                    intent.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT)?.let { recognizedText = it }
+                    intent.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT)?.let {
+                        recognizedText = it
+                        beastOcrSnapshot = BeastScreenOcrParser.parse(it)
+                    }
                     intent.getStringExtra(ScreenCaptureService.EXTRA_SCREEN_STATE)?.let { nextState ->
                         if (nextState != screenState) {
                             screenState = nextState
@@ -223,6 +233,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             var expandedGroupId by remember { mutableStateOf(TaskCatalog.groups.first().id) }
+            var activitySubTab by remember { mutableStateOf(0) }
             var noteDraft by remember { mutableStateOf("") }
             val resetTasks = {
                 val editor = prefs.edit()
@@ -252,7 +263,7 @@ class MainActivity : ComponentActivity() {
                                             .build(this@MainActivity)
                                     )
                                 }) { Text("Flutter") }
-                                if (selectedTab == 1) {
+                                if (selectedTab == 1 && activitySubTab == 0) {
                                     TextButton(onClick = resetTasks) { Text("Сброс") }
                                 }
                             }
@@ -302,6 +313,18 @@ class MainActivity : ComponentActivity() {
                                 icon = { androidx.compose.material3.Icon(Icons.Default.Info, contentDescription = null) },
                                 label = { Text("О приложении") }
                             )
+                            NavigationBarItem(
+                                selected = selectedTab == 7,
+                                onClick = { selectedTab = 7 },
+                                icon = { androidx.compose.material3.Icon(Icons.Default.Checklist, contentDescription = null) },
+                                label = { Text("Звери") }
+                            )
+                            NavigationBarItem(
+                                selected = selectedTab == 8,
+                                onClick = { selectedTab = 8 },
+                                icon = { androidx.compose.material3.Icon(Icons.Default.Checklist, contentDescription = null) },
+                                label = { Text("Выжившие") }
+                            )
                         }
                     },
                     containerColor = Color(0xFFF5F7FC)
@@ -345,7 +368,33 @@ class MainActivity : ComponentActivity() {
                                 overlayActive = overlayActive,
                                 onEnableOverlay = { enableDlsMateOverlay() }
                             )
-                            1 -> GameActivitiesScreen()
+                            1 -> Column(Modifier.fillMaxSize()) {
+                                TabRow(selectedTabIndex = activitySubTab) {
+                                    Tab(
+                                        selected = activitySubTab == 0,
+                                        onClick = { activitySubTab = 0 },
+                                        text = { Text("Задачи") }
+                                    )
+                                    Tab(
+                                        selected = activitySubTab == 1,
+                                        onClick = { activitySubTab = 1 },
+                                        text = { Text("Ивенты") }
+                                    )
+                                }
+                                when (activitySubTab) {
+                                    0 -> ChecklistScreen(
+                                        expandedGroupId = expandedGroupId,
+                                        completedTaskIds = completedTaskIds,
+                                        onExpand = { expandedGroupId = it },
+                                        onToggle = { id, checked ->
+                                            completedTaskIds = if (checked) completedTaskIds + id else completedTaskIds - id
+                                            prefs.edit().putBoolean("task_$id", checked).apply()
+                                        },
+                                        onReset = resetTasks
+                                    )
+                                    else -> GameActivitiesScreen()
+                                }
+                            }
                             2 -> NotesScreen(
                                 draft = noteDraft,
                                 notes = notes,
@@ -389,6 +438,17 @@ class MainActivity : ComponentActivity() {
                                     prefs.edit().remove("automation_event_log").apply()
                                 }
                             )
+                            7 -> BeastOptimizerScreen(
+                                ocrSnapshot = beastOcrSnapshot,
+                                onApplyOcr = { snapshot ->
+                                    recordActivity(
+                                        "Данные зверя распознаны",
+                                        "Предварительные поля применены вручную; требуется сверка с игровым экраном."
+                                    )
+                                    beastOcrSnapshot = snapshot
+                                }
+                            )
+                            8 -> SurvivorPlannerScreen()
                             5 -> AboutScreen(
                                 importMessage = importMessage,
                                 onPickJson = {
