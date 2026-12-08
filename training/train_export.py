@@ -135,7 +135,8 @@ def main() -> None:
     shutil.copy2(exported, destination)
 
     metrics = {}
-    for key, value in getattr(trainer, "metrics", {}).results_dict.items():
+    metrics_object = getattr(trainer, "metrics", None)
+    for key, value in getattr(metrics_object, "results_dict", {}).items():
         try:
             metrics[str(key)] = float(value)
         except (TypeError, ValueError):
