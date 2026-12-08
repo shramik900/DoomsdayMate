@@ -21,6 +21,8 @@ python validate_dataset.py --dataset dataset --classes 62
 
 Для запуска на бесплатном GPU Google Colab откройте `DLSMate_YOLO_Training.ipynb` в каталоге `training`. Выберите GPU runtime, загрузите ZIP из GitHub Actions, выполните аудит и начните с 30 эпох. Блокнот скачивает TFLite-модель и JSON-отчёт после успешной проверки.
 
+Colab дополнительно запускает `class_coverage_report.py`, сохраняет `runs/dlsmate/class_coverage.csv` и останавливает обучение, если хотя бы один из 62 классов не имеет обучающих примеров. Это предотвращает выпуск модели с заведомо отсутствующим классом.
+
 После аудита и дополнения редких классов:
 
 ```bash
