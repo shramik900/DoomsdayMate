@@ -48,6 +48,17 @@ fun SurvivorPlannerScreen() {
             addAll(prefs.getStringSet("selected_survivors", emptySet()).orEmpty())
         }
     }
+    val teamType = remember { object : TypeToken<List<SavedSurvivorTeam>>() {}.type }
+    val savedTeams = remember {
+        val saved = runCatching { gson.fromJson<List<SavedSurvivorTeam>>(prefs.getString("saved_teams", null), teamType) }.getOrNull().orEmpty()
+        mutableStateListOf<SavedSurvivorTeam>().apply { addAll(saved) }
+    }
+    var teamName by remember { mutableStateOf("") }
+    var comparisonAnchorId by remember { mutableStateOf<String?>(null) }
+    var comparison by remember { mutableStateOf<SurvivorTeamComparison?>(null) }
+    LaunchedEffect(savedTeams.toList()) {
+        prefs.edit().putString("saved_teams", gson.toJson(savedTeams.toList())).apply()
+    }
     LaunchedEffect(survivors.toList(), selected.toList()) {
         prefs.edit()
             .putString("survivors", gson.toJson(survivors.toList()))
@@ -104,6 +115,20 @@ fun SurvivorPlannerScreen() {
             }
         }
         Text("Состав команды", style = MaterialTheme.typography.titleLarge)
+        if (survivors.isNotEmpty()) {
+            OutlinedTextField(teamName, { teamName = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Название сохраняемого состава") }, singleLine = true)
+            Button(onClick = {
+                if (teamName.isBlank()) {
+                    message = "Введите название состава."
+                } else if (selected.isEmpty()) {
+                    message = "Выберите хотя бы одного выжившего."
+                } else {
+                    savedTeams.add(SavedSurvivorTeam(UUID.randomUUID().toString(), teamName.trim(), selected.toSet(), System.currentTimeMillis()))
+                    teamName = ""
+                    message = "Состав сохранён на устройстве."
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text("Сохранить этот состав") }
+        }
         if (survivors.isEmpty()) {
             Text("Список пока пуст.")
         } else {
@@ -143,6 +168,64 @@ fun SurvivorPlannerScreen() {
                     message = "Расчёт выполнен по введённым характеристикам. Веса ATK/HP/DEF условные и редактируемые в коде."
                 }, modifier = Modifier.weight(1f)) { Text("Рассчитать") }
                 TextButton(onClick = { selected.clear(); result = null }) { Text("Очистить состав") }
+            }
+        }
+        if (savedTeams.isNotEmpty()) {
+            Text("Сохранённые команды", style = MaterialTheme.typography.titleLarge)
+            Text(if (comparisonAnchorId == null) "Выберите первую команду для сравнения, затем вторую." else "Первая команда выбрана. Нажмите сравнение у другой команды.", style = MaterialTheme.typography.bodySmall)
+            savedTeams.toList().forEach { team ->
+                Card(Modifier.fillMaxWidth()) {
+                    Row(Modifier.fillMaxWidth().padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column(Modifier.weight(1f)) {
+                            Text(team.name, style = MaterialTheme.typography.titleMedium)
+                            Text("Участников: ${team.memberIds.size}", style = MaterialTheme.typography.bodySmall)
+                        }
+                        Column {
+                            TextButton(onClick = {
+                                if (comparisonAnchorId == null) {
+                                    comparisonAnchorId = team.id
+                                    comparison = null
+                                    message = "Первая команда выбрана для сравнения."
+                                } else if (comparisonAnchorId == team.id) {
+                                    comparisonAnchorId = null
+                                    comparison = null
+                                    message = "Выбор сравнения сброшен."
+                                } else {
+                                    val first = savedTeams.firstOrNull { it.id == comparisonAnchorId }
+                                    if (first == null) {
+                                        comparisonAnchorId = team.id
+                                        message = "Предыдущая команда не найдена. Выбрана новая первая команда."
+                                    } else {
+                                        val weights = mapOf("atk" to 1.0, "hp" to 0.1, "def" to 0.5)
+                                        val left = SurvivorPlanner.evaluate(survivors.toList(), first.memberIds, weights, emptyList())
+                                        val right = SurvivorPlanner.evaluate(survivors.toList(), team.memberIds, weights, emptyList())
+                                        comparison = SurvivorTeamLibrary.compare(left, right)
+                                        message = "Сравнение: ${first.name} → ${team.name}. Баллы условные."
+                                        comparisonAnchorId = null
+                                    }
+                                }
+                            }) { Text(if (comparisonAnchorId == team.id) "Сбросить выбор" else "Выбрать / сравнить") }
+                            TextButton(onClick = {
+                                savedTeams.remove(team)
+                                if (comparisonAnchorId == team.id) comparisonAnchorId = null
+                                comparison = null
+                                message = "Сохранённый состав удалён."
+                            }) { Text("Удалить") }
+                        }
+                    }
+                }
+            }
+        }
+        comparison?.let { diff ->
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Сравнение команд", style = MaterialTheme.typography.titleLarge)
+                    Text("Разница условных баллов (вторая − первая): ${"%.2f".format(diff.scoreDelta)}")
+                    diff.statDeltas.forEach { (key, value) -> Text("${key.uppercase()}: ${if (value >= 0) "+" else ""}${"%.2f".format(value)}") }
+                    if (diff.leftOnlyStats.isNotEmpty()) Text("Только в первой: ${diff.leftOnlyStats.joinToString()}")
+                    if (diff.rightOnlyStats.isNotEmpty()) Text("Только во второй: ${diff.rightOnlyStats.joinToString()}")
+                    Text("Расчёт использует только введённые ATK/HP/DEF и условные веса, не боевую симуляцию.", style = MaterialTheme.typography.bodySmall)
+                }
             }
         }
         Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
