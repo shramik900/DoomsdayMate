@@ -34,7 +34,7 @@ python train_export.py --data data.yaml --epochs 120 --imgsz 640 --batch 8 --wor
 - 66 атрибутов = 4 координаты + 62 класса;
 - порядок меток должен совпадать с `native/app/src/main/assets/models/dls_icons_labels.txt`.
 
-Отчёт экспорта, метрики, форма тензоров и SHA-256 модели сохраняются в `training/runs/dlsmate/game-icons/tflite_report.json`. Модель копируется в Android assets только после успешных проверок.
+Отчёт экспорта, метрики, форма тензоров и SHA-256 модели сохраняются в `training/runs/dlsmate/game-icons/tflite_report.json`. Модель копируется в Android assets только после успешных проверок. После экспорта Colab запускает `validate_tflite.py`: он сравнивает точный порядок Android-меток с `data.yaml`, проверяет форму и типы тензоров и выполняет пробный inference на нулевом кадре. Это только smoke-test совместимости, не тест точности на реальном игровом экране.
 
 ## Текущее качество и ограничения
 
