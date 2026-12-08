@@ -80,7 +80,7 @@ object BeastScreenOcrParser {
                 values.distinct().singleOrNull()?.let { stat to it }
             }.toMap()
         }.filterValues { it.isNotEmpty() }
-        val chipSignal = chipValues.isNotEmpty() || text.contains("chip", true) || text.contains("чип", true)
+        val chipSignal = chipValues.isNotEmpty() || chipStats.isNotEmpty() || text.contains("chip", true) || text.contains("чип", true)
         val kind = when {
             chipSignal && !profileSignal -> BeastOcrScreenKind.CHIP_DETAILS
             profileSignal -> BeastOcrScreenKind.BEAST_PROFILE
