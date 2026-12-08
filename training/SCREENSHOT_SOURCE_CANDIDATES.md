@@ -71,3 +71,18 @@ The two healing videos are leads for manual review, not proof that the frames co
 ## Current acquisition result
 
 No image has been imported into the training dataset yet. Online sources found so far either have unverified rights (official store / YouTube / community blog) or require per-file license and attribution checks (Fandom). The only defensible next step for training data is to obtain explicit permission for selected creator material or capture the missing screens directly in the user's own game session.
+
+
+## Raw Roboflow audit result (workflow run 48189536041)
+
+The diagnostic artifact was successfully preserved even though the coverage gate failed. It confirms the three target labels are present in the source taxonomy but have **zero annotated boxes** in the downloaded raw labels:
+
+| Target class | Source advertising the class | Raw boxes | Related labels that do have boxes |
+|---|---|---:|---|
+| `healing` | RF-006 / Doomsday v8 | 0 | `button_heal`: 131; `button_deep_heal`: 50; `finish_heal`: 140; `start_heal`: 44; `base_heal`: 59 |
+| `text_input` | RF-006 / Doomsday v8 | 0 | `input_box`: 699; `search_input_box`: 27 |
+| `war_shooter_up` | RF-004 / BUILD v15 | 0 | `war_shooter`: 48; other upgrade labels: `war_fighter_up`: 19; `war_rider_up`: 20; `war_vehicle_up`: 30 |
+
+This points to missing annotations / taxonomy mismatch in the published source exports, not a split bug: the zero counts were measured before train/validation/test splitting. Do not silently relabel `input_box` as `text_input` or `war_shooter` as `war_shooter_up`; verify the intended object definition visually first.
+
+Diagnostic artifact: GitHub Actions run https://github.com/shramik900/DoomsdayMate/actions/runs/48189536041 (artifact `dlsmate-source-coverage-diagnostic`).
