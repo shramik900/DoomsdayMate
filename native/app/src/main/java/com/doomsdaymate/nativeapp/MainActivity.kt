@@ -262,7 +262,7 @@ class MainActivity : ComponentActivity() {
                                             .build(this@MainActivity)
                                     )
                                 }) { Text("Flutter") }
-                                if (selectedTab == 1) {
+                                if (selectedTab == 1 && activitySubTab == 0) {
                                     TextButton(onClick = resetTasks) { Text("Сброс") }
                                 }
                             }
