@@ -18,6 +18,8 @@ data class BeastOcrSnapshot(
     val counter: Int? = null,
     val element: BeastElement? = null,
     val chipValues: Map<BeastChipSlot, Int> = emptyMap(),
+    /** Only explicit slot + stat labels are eligible for reviewed transfer into the chip editor. */
+    val chipStats: Map<BeastChipSlot, Map<String, Double>> = emptyMap(),
     val warnings: List<String> = emptyList(),
     val requiresReview: Boolean = true
 )
@@ -32,6 +34,18 @@ object BeastScreenOcrParser {
     private val comboPattern = Regex("(?iu)\\bcombo\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
     private val counterPattern = Regex("(?iu)\\bcounter\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)")
     private val namePattern = Regex("(?ium)^\\s*(?:beast(?:\\s+name)?|зверь)\\s*[:：-]\\s*([^\\r\\n|]{2,40})")
+    private val chipStatPattern = Regex(
+        "(?iu)(brain|spine|left\\s+arm|right\\s+arm|left\\s+leg|right\\s+leg|мозг|позвоночник|левая\\s+рука|правая\\s+рука|левая\\s+нога|правая\\s+нога)\\s+(ATK|HP|DEF|CRIT|COMBO|COUNTER|DMG|DMG\\s+REDUCTION|LETHALITY|BLOCK|АТК|ЗДОРОВЬЕ|ЗАЩИТА)\\s*[:=]\\s*(\\d+(?:[.,]\\d+)?)(?!\\d)"
+    )
+    private val chipSlotAliases = mapOf(
+        "brain" to BeastChipSlot.BRAIN, "мозг" to BeastChipSlot.BRAIN,
+        "spine" to BeastChipSlot.SPINE, "позвоночник" to BeastChipSlot.SPINE,
+        "left arm" to BeastChipSlot.LEFT_ARM, "левая рука" to BeastChipSlot.LEFT_ARM,
+        "right arm" to BeastChipSlot.RIGHT_ARM, "правая рука" to BeastChipSlot.RIGHT_ARM,
+        "left leg" to BeastChipSlot.LEFT_LEG, "левая нога" to BeastChipSlot.LEFT_LEG,
+        "right leg" to BeastChipSlot.RIGHT_LEG, "правая нога" to BeastChipSlot.RIGHT_LEG
+    )
+
     private val chipPatterns = mapOf(
         BeastChipSlot.BRAIN to Regex("(?iu)\\bbrain\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
         BeastChipSlot.SPINE to Regex("(?iu)\\bspine\\b\\s*[:：#-]?\\s*(\\d{1,6})(?!\\d)"),
@@ -50,6 +64,22 @@ object BeastScreenOcrParser {
         val chipValues = chipPatterns.mapNotNull { (slot, pattern) ->
             extract(pattern, text)?.takeIf { it in 0..1_000_000 }?.let { slot to it }
         }.toMap()
+        val chipStats = chipStatPattern.findAll(text).mapNotNull { match ->
+            val slot = chipSlotAliases[match.groupValues[1].lowercase()]
+            val rawStat = match.groupValues[2].uppercase().replace(Regex("\\s+"), " ")
+            val stat = when (rawStat) {
+                "АТК" -> "ATK"
+                "ЗДОРОВЬЕ" -> "HP"
+                "ЗАЩИТА" -> "DEF"
+                else -> rawStat
+            }
+            val value = match.groupValues[3].replace(',', '.').toDoubleOrNull()
+            if (slot == null || value == null || !value.isFinite()) null else slot to (stat to value)
+        }.groupBy({ it.first }, { it.second }).mapValues { (_, entries) ->
+            entries.groupBy({ it.first }, { it.second }).mapNotNull { (stat, values) ->
+                values.distinct().singleOrNull()?.let { stat to it }
+            }.toMap()
+        }.filterValues { it.isNotEmpty() }
         val chipSignal = chipValues.isNotEmpty() || text.contains("chip", true) || text.contains("чип", true)
         val kind = when {
             chipSignal && !profileSignal -> BeastOcrScreenKind.CHIP_DETAILS
@@ -76,12 +106,12 @@ object BeastScreenOcrParser {
         }
         if (kind == BeastOcrScreenKind.UNKNOWN) warnings += "Тип экрана зверя не подтверждён."
         if (level == null && tier == null && fragments == null && crit == null && combo == null &&
-            counter == null && chipValues.isEmpty()) warnings += "Не найдено ни одного поля с явной подписью."
+            counter == null && chipValues.isEmpty() && chipStats.isEmpty()) warnings += "Не найдено ни одного поля с явной подписью."
         warnings += "Результат OCR предварительный: сверьте значения с игровым экраном."
         return BeastOcrSnapshot(
             screenKind = kind, name = name, level = level, tier = tier,
             fragments = fragments, crit = crit, combo = combo, counter = counter,
-            element = element, chipValues = chipValues, warnings = warnings.distinct()
+            element = element, chipValues = chipValues, chipStats = chipStats, warnings = warnings.distinct()
         )
     }
 
