@@ -2,6 +2,11 @@ name: Prepare DLS YOLO dataset
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - native-kotlin-rebuild
+    paths:
+      - .github/workflows/prepare-dls-dataset.yml
 
 permissions:
   contents: read
