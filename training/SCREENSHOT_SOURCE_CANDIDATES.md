@@ -1,0 +1,55 @@
+# DLS real-game screenshot source candidates
+
+Research date: 2026-12-09
+Repository branch: `native-kotlin-rebuild`
+
+This is a provenance/research index, **not an approved training dataset**. Do not copy any image or video frame into `raw/images` until the individual asset's reuse and machine-learning/training permissions have been verified and recorded.
+
+## Direct game screenshot candidates
+
+| Asset | Source | What it shows / possible use | Rights and status |
+|---|---|---|---|
+| Google Play screenshot A | https://play-lh.googleusercontent.com/60cB69QAqAyT7dzUnfMJphfs1LnwUyVu6kEEcrUxS5In_oM0kBTlNJVfIlp7j6g788ORbPT1AaInWzpHiGuuRQ=w526-h296 | Official store image; appears to be a Dune collaboration promotional scene, not a clean in-game UI capture. | IGG/store asset; no training reuse permission verified. Reference only. |
+| Google Play screenshot B | https://play-lh.googleusercontent.com/OQz6DwQYJMGer88IKptv-YdVxARg_cCuKAo1TwhAuU4cRSVj2eoP47orAxCkmz34871l4egvdjtx9EkshgzmaQ=w526-h296 | Shelter / world presentation candidate; image includes promotional text. | IGG/store asset; no training reuse permission verified. Reference only. |
+| Google Play screenshot C | https://play-lh.googleusercontent.com/2-FkuD3UO03vnaNresK7Itah0e7ah2i9EOz-Yzoqw22ZdH9-rTwkDoa5gfM00vp14Ci4jWtNf0RF-w6nTVA0=w526-h296 | Official store screenshot candidate; inspect before use. | IGG/store asset; no training reuse permission verified. Reference only. |
+| Google Play screenshot D | https://play-lh.googleusercontent.com/076WKgcUW83FHtYl0kI-6ZE2VoXPKI76pwMnH2BbjGg71zzW4z_Y-LVVK_dfyCq-d4UPrxwC45R_5ZnzCiwBzQ=w526-h296 | Official store screenshot candidate; inspect before use. | IGG/store asset; no training reuse permission verified. Reference only. |
+| Google Play screenshot E | https://play-lh.googleusercontent.com/V9FC4jcfqApRAB9ZL-yqEEigyEYa32bN9BaFcPL7RPYMpwmKg7-XaKP0BhFeKh_AKKqS0olletA41-5UPK8S=w526-h296 | Official store screenshot candidate; inspect before use. | IGG/store asset; no training reuse permission verified. Reference only. |
+| Google Play screenshot F | https://play-lh.googleusercontent.com/dhCbp4R0cqNTTYis8jxVA71avI5vnbg4fOPTxFFIT0UBRO6OPsBNXJ3H4c6cp-C1qJ9pX5gP5NY24XSR4El4Ag=w526-h296 | Shelter customization / build scene with UI; useful for broad UI reference, not the three missing classes. | IGG/store asset; no training reuse permission verified. Reference only. |
+
+Store page: https://play.google.com/store/apps/details?id=com.igg.android.doomsdaylastsurvivors
+
+## Gameplay video leads
+
+| Source | Relevance | Rights and status |
+|---|---|---|
+| https://www.youtube.com/watch?v=X0JvOzhz1yA | Community short titled “Doomsday last survivors auto healing”; promising lead for locating a healing screen/state. Search result description contains healing-related game terms, but actual frame content has not been verified. | Creator-owned video; no frame extraction or training permission verified. Contact creator / obtain permission first. |
+| https://www.youtube.com/watch?v=-Qj3h7EPKDA | General mobile gameplay walkthrough; may help identify authentic UI screens and labels. | Creator-owned video; no frame extraction or training permission verified. |
+| https://www.youtube.com/@doomsdaylastsurvivors | Official game channel; authentic gameplay/video reference. | IGG-owned material; no ML-training permission verified. |
+
+## Community image sources
+
+- Screenshot category: https://doomsday-last-survivors.fandom.com/wiki/Category:Screenshots
+- Image index: https://doomsday-last-survivors.fandom.com/wiki/Category:Images
+
+Fandom states community content is CC BY-SA unless otherwise noted. This is not a blanket license for every embedded file: inspect the file page, author, source, and per-file license before reuse. Record attribution and share-alike obligations for every approved image.
+
+## Missing-class acquisition plan
+
+| Class | Online lead found | Current decision |
+|---|---|---|
+| `healing` | Community auto-healing video above; Roboflow public source previously advertised the class but the downloaded merged labels had no instances. | Candidate only; need inspect frames and verify permission, or capture in-game. |
+| `text_input` | Official store and general walkthrough sources exist, but no verified frame of the exact text-entry UI was found. | No approved image; capture actual in-game chat/search/input screen. |
+| `war_shooter_up` | General game footage and store assets exist, but no verified frame with this exact icon/state was found. | No approved image; capture the relevant upgrade screen in-game. |
+
+## Required record for every approved image
+
+Store a copy only after permission/license is confirmed. Record:
+- original URL and access date;
+- creator/rightsholder and exact license or written permission;
+- attribution text and any share-alike requirement;
+- SHA-256;
+- capture context and game version;
+- annotation file and class IDs;
+- whether the image contains personal/player identifiers (blur or exclude them).
+
+Do not treat promotional artwork, ads, collab art, thumbnails, or UI mockups as detector training screenshots. Do not fabricate missing UI states or annotate an unrelated icon as one of the three target classes.
