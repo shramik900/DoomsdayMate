@@ -68,7 +68,8 @@ class BeastChipLoadoutTest {
         assertEquals(10.0, comparison.leftTotals["ATK"] ?: 0.0, 0.0001)
         assertEquals(15.0, comparison.rightTotals["ATK"] ?: 0.0, 0.0001)
         assertEquals(5.0, comparison.deltas["ATK"] ?: 0.0, 0.0001)
-        assertEquals(30.0, comparison.deltas["HP"] ?: 0.0, 0.0001)
+        assertFalse(comparison.deltas.containsKey("HP"))
+        assertTrue("HP" in comparison.onlyRightStats)
     }
 
     @Test fun setPiecesAreCountedButBonusRemainsDescriptive() {
