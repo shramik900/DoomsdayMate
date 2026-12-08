@@ -1,0 +1,7 @@
+candidate_id,source_id,asset_or_page_url,proposed_filename,proposed_class,format,status,sha256,game_version,rights_review,notes
+PNG-001,SRC-001,https://doomsday-last-survivors.fandom.com/wiki/Category:Images,logo-and-screenshot-candidates,SCREEN_PANEL,PNG_OR_SCREENSHOT,NOT_DOWNLOADED,,UNKNOWN,PENDING,"Index only; resolve individual file URLs and inspect file-level license."
+PNG-002,SRC-002,https://doomsday-last-survivors.fandom.com/wiki/Category:Talent_images,talent-tree-icons,UI_ICON,PNG,NOT_DOWNLOADED,,UNKNOWN,PENDING,"Wiki lists 14 talent images; not yet confirmed as suitable button templates."
+PNG-003,SRC-003,https://doomsday-last-survivors.fandom.com/wiki/Category:Heroes,hero-portraits,HERO_PORTRAIT,PNG_OR_JPG,NOT_DOWNLOADED,,UNKNOWN,PENDING,"Portrait references only; confirm each image's source, license, dimensions, and game version."
+PNG-004,SRC-004,https://dls.igg.com/,official-promotional-assets,CHARACTER,IMAGE,NOT_DOWNLOADED,,UNKNOWN,PENDING,"Official media; no redistribution permission identified."
+PNG-005,SRC-005,https://t.me/DLS_RU,community-game-captures,SCREEN_PANEL,SCREENSHOT,NOT_DOWNLOADED,,UNKNOWN,PENDING,"Only contributor-authorized captures may enter the training set."
+PNG-006,SRC-006,https://www.tiktok.com/@doomsdaylastsurvivor,video-frame-crops,UI_ICON,PNG,NOT_DOWNLOADED,,UNKNOWN,PENDING,"Potentially useful for visual discovery; copyright/permission unresolved."
