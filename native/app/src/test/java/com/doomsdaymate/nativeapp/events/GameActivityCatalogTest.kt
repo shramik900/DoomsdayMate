@@ -15,6 +15,10 @@ class GameActivityCatalogTest {
         assertNotNull(GameActivityCatalog.find("Bounty Ground"))
         assertNotNull(GameActivityCatalog.find("Archipelago Raid"))
         assertNotNull(GameActivityCatalog.find("ежедневные задания"))
+        assertNotNull(GameActivityCatalog.find("Survivor System"))
+        assertNotNull(GameActivityCatalog.find("Survivor Shop"))
+        assertNotNull(GameActivityCatalog.find("Doomsday Express"))
+        assertNotNull(GameActivityCatalog.find("Z-Virus Expedition"))
     }
 
     @Test fun catalogDoesNotMarkUnverifiedActivitiesAsVerified() {
