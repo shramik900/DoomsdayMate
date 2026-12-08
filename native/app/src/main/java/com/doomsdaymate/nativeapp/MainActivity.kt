@@ -85,6 +85,7 @@ import com.doomsdaymate.nativeapp.events.GameActivitiesScreen
 import com.doomsdaymate.nativeapp.beasts.BeastOptimizerScreen
 import com.doomsdaymate.nativeapp.beasts.BeastOcrSnapshot
 import com.doomsdaymate.nativeapp.beasts.BeastScreenOcrParser
+import com.doomsdaymate.nativeapp.survivors.SurvivorPlannerScreen
 import com.doomsdaymate.nativeapp.automation.AutomationEventLog
 import org.json.JSONArray
 import org.json.JSONObject
@@ -318,6 +319,12 @@ class MainActivity : ComponentActivity() {
                                 icon = { androidx.compose.material3.Icon(Icons.Default.Checklist, contentDescription = null) },
                                 label = { Text("Звери") }
                             )
+                            NavigationBarItem(
+                                selected = selectedTab == 8,
+                                onClick = { selectedTab = 8 },
+                                icon = { androidx.compose.material3.Icon(Icons.Default.Checklist, contentDescription = null) },
+                                label = { Text("Выжившие") }
+                            )
                         }
                     },
                     containerColor = Color(0xFFF5F7FC)
@@ -441,6 +448,7 @@ class MainActivity : ComponentActivity() {
                                     beastOcrSnapshot = snapshot
                                 }
                             )
+                            8 -> SurvivorPlannerScreen()
                             5 -> AboutScreen(
                                 importMessage = importMessage,
                                 onPickJson = {
