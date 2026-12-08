@@ -104,3 +104,15 @@ Diagnostic artifact: GitHub Actions run https://github.com/shramik900/DoomsdayMa
 - Upgrade UI: the Talent Planner provides stronger semantic reference for ranged-squad talents, but no direct screenshot asset was exposed.
 - Text input: no new verified screenshot source found; still requires a genuine in-game text-entry capture or a creator-provided image with explicit permission.
 - No new image files were added to the dataset, and no annotations were fabricated.
+
+
+## Text-entry and troop-upgrade leads (2026-12-09, second pass)
+
+| Source | Relevant evidence | Dataset decision |
+|---|---|---|
+| https://www.youtube.com/watch?v=UYohHTtSsuM | Fen Gaming beginner guide (2023-01-27); description explicitly says it covers chat and translation messages, changing name and profile picture, and other tabs. This is a targeted lead for the real chat/text-entry UI. | Creator-owned video; no frame extraction or ML-training permission verified. Ask creator first. |
+| https://www.youtube.com/watch?v=kB8weEGzGYk | ArmouRedGG Top Commander Day 4 guide (2025-01-02); description says it demonstrates vehicle upgrades, talent-tree essentials and squad setup. | Creator-owned video; no frame extraction or ML-training permission verified. Ask creator first. |
+| https://doomsday-last-survivors.fandom.com/wiki/Overall | Wiki documents the Overall talent tree, including Ranged Attack and Ranged HP nodes. Helps distinguish ranged troop talent concepts from the war_shooter_up detector label. | Reference text only; not a screenshot and not a substitute for visual class verification. |
+| https://www.reddit.com/r/DoomsdayLastSurvivors/comments/1lue8nv | Community discussion explains that text messages in Bounty Ground are selected through the on-screen emoji/text menu and commander-profile settings. This narrows the screen state to capture. | Text evidence only; no reusable screenshot asset or training permission. |
+
+No new image files were acquired. These are targeted creator/community leads; the detector still needs actual screenshots and per-asset permission before annotation/training.
