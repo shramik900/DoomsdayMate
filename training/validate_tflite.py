@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 import tensorflow as tf
+import yaml
 
 
 def sha256(path: Path) -> str:
@@ -31,6 +32,7 @@ def main() -> None:
     parser.add_argument("--model", required=True, type=Path)
     parser.add_argument("--labels", default="../native/app/src/main/assets/models/dls_icons_labels.txt", type=Path)
     parser.add_argument("--report", type=Path)
+    parser.add_argument("--data", default="data.yaml", type=Path)
     parser.add_argument("--threads", type=int, default=2)
     args = parser.parse_args()
 
@@ -39,6 +41,15 @@ def main() -> None:
     if not model_path.is_file():
         raise SystemExit(f"Model not found: {model_path}")
     labels = read_labels(labels_path)
+    data_path = args.data.resolve()
+    config = yaml.safe_load(data_path.read_text(encoding="utf-8"))
+    configured = config.get("names", [])
+    if isinstance(configured, dict):
+        configured = [str(configured[index]) for index in range(len(configured))]
+    else:
+        configured = [str(name) for name in configured]
+    if labels != configured:
+        raise SystemExit("Android label order does not exactly match training/data.yaml")
 
     interpreter = tf.lite.Interpreter(model_path=str(model_path), num_threads=args.threads)
     interpreter.allocate_tensors()
@@ -79,6 +90,8 @@ def main() -> None:
         "sha256": sha256(model_path),
         "bytes": model_path.stat().st_size,
         "labels_file": str(labels_path),
+        "data_config": str(data_path),
+        "label_order_match": True,
         "class_count": len(labels),
         "input_shape": input_shape,
         "output_shape": output_shape,
