@@ -59,7 +59,6 @@ class BeastScreenOcrParserTest {
     @Test fun parsesOnlyExplicitChipSlotStatPairsForManualTransfer() {
         val parsed = BeastScreenOcrParser.parse(
             """
-            Chip Details
             Brain ATK: 125.5
             Spine HP: 2400
             Левая рука ЗАЩИТА: 18
