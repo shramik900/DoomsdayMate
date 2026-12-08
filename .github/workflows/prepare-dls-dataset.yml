@@ -22,12 +22,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
-          cache-dependency-path: training/requirements.txt
-      - name: Install dataset tools
+      - name: Install dataset intake tools
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r training/requirements.txt
+          python -m pip install pyyaml pillow roboflow
       - name: Validate source and class manifests
         working-directory: training
         run: python validate_training_setup.py
