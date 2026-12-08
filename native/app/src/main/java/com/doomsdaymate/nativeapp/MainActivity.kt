@@ -46,6 +46,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Switch
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -230,6 +232,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             var expandedGroupId by remember { mutableStateOf(TaskCatalog.groups.first().id) }
+            var activitySubTab by remember { mutableStateOf(0) }
             var noteDraft by remember { mutableStateOf("") }
             val resetTasks = {
                 val editor = prefs.edit()
@@ -358,7 +361,33 @@ class MainActivity : ComponentActivity() {
                                 overlayActive = overlayActive,
                                 onEnableOverlay = { enableDlsMateOverlay() }
                             )
-                            1 -> GameActivitiesScreen()
+                            1 -> Column(Modifier.fillMaxSize()) {
+                                TabRow(selectedTabIndex = activitySubTab) {
+                                    Tab(
+                                        selected = activitySubTab == 0,
+                                        onClick = { activitySubTab = 0 },
+                                        text = { Text("Задачи") }
+                                    )
+                                    Tab(
+                                        selected = activitySubTab == 1,
+                                        onClick = { activitySubTab = 1 },
+                                        text = { Text("Ивенты") }
+                                    )
+                                }
+                                when (activitySubTab) {
+                                    0 -> ChecklistScreen(
+                                        expandedGroupId = expandedGroupId,
+                                        completedTaskIds = completedTaskIds,
+                                        onExpand = { expandedGroupId = it },
+                                        onToggle = { id, checked ->
+                                            completedTaskIds = if (checked) completedTaskIds + id else completedTaskIds - id
+                                            prefs.edit().putBoolean("task_$id", checked).apply()
+                                        },
+                                        onReset = resetTasks
+                                    )
+                                    else -> GameActivitiesScreen()
+                                }
+                            }
                             2 -> NotesScreen(
                                 draft = noteDraft,
                                 notes = notes,
