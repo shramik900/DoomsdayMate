@@ -11,6 +11,7 @@ on:
       - training/prepare_dataset.py
       - training/validate_dataset.py
       - training/train_export.py
+      - training/diagnose_source_coverage.py
 
 permissions:
   contents: read
@@ -33,12 +34,15 @@ jobs:
         working-directory: training
         run: python validate_training_setup.py
       - name: Compile dataset scripts
-        run: python -m py_compile training/download_roboflow_sources.py training/prepare_dataset.py training/validate_training_setup.py training/validate_dataset.py training/train_export.py
+        run: python -m py_compile training/download_roboflow_sources.py training/prepare_dataset.py training/validate_training_setup.py training/validate_dataset.py training/train_export.py training/diagnose_source_coverage.py
       - name: Download pinned DLS datasets
         env:
           ROBOFLOW_API_KEY: ${{ secrets.ROBOFLOW_API_KEY }}
         working-directory: training
         run: python download_roboflow_sources.py
+      - name: Diagnose missing target classes in raw labels
+        working-directory: training
+        run: python diagnose_source_coverage.py --root . --out target_source_coverage.csv
       - name: Split dataset into train, validation and test
         working-directory: training
         run: python prepare_dataset.py --raw raw --out dataset --classes 62
@@ -53,5 +57,6 @@ jobs:
             training/dataset/
             training/roboflow_download_manifest.csv
             training/roboflow_source_downloads.csv
+            training/target_source_coverage.csv
           if-no-files-found: error
           retention-days: 30
