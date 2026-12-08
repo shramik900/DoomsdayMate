@@ -185,10 +185,18 @@ fun BeastOptimizerScreen(
         Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Сравнение комплектов", style = MaterialTheme.typography.titleMedium)
             Text("Разница = альтернативный комплект − текущий. Положительное число означает большее введённое значение, но не гарантирует лучший боевой результат.")
-            if (comparison.deltas.isEmpty()) Text("Введи числовые характеристики в обоих комплектах.", color = Color.Gray)
+            Text("Сравниваются только характеристики, явно заполненные в обоих комплектах. Отсутствующее значение не считается нулём.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+            if (comparison.deltas.isEmpty()) Text("Пока нет общих числовых характеристик для честного сравнения.", color = Color.Gray)
             comparison.deltas.forEach { (stat, delta) ->
                 Text("$stat: ${if (delta > 0) "+" else ""}${String.format(Locale.US, "%.1f", delta)}")
             }
+            if (comparison.onlyLeftStats.isNotEmpty()) Text("Есть только в текущем комплекте: ${comparison.onlyLeftStats.sorted().joinToString()}", color = Color.Gray)
+            if (comparison.onlyRightStats.isNotEmpty()) Text("Есть только в альтернативном комплекте: ${comparison.onlyRightStats.sorted().joinToString()}", color = Color.Gray)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { currentChips = BeastChipSlot.entries.map { BeastChip(it) } }) { Text("Очистить текущий") }
+                OutlinedButton(onClick = { alternativeChips = BeastChipSlot.entries.map { BeastChip(it) } }) { Text("Очистить альтернативный") }
+            }
+            Text("Комплекты автоматически сохраняются на устройстве.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
         } }
         Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Источники зверей и материалов", style = MaterialTheme.typography.titleMedium)
