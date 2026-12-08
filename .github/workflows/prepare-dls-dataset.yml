@@ -1,0 +1,42 @@
+name: Prepare DLS YOLO dataset
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: native-kotlin-rebuild
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: training/requirements.txt
+      - name: Install dataset tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r training/requirements.txt
+      - name: Download pinned DLS datasets
+        env:
+          ROBOFLOW_API_KEY: ${{ secrets.ROBOFLOW_API_KEY }}
+        working-directory: training
+        run: python download_roboflow_sources.py
+      - name: Split dataset into train, validation and test
+        working-directory: training
+        run: python prepare_dataset.py --raw raw --out dataset --classes 62
+      - name: Upload prepared dataset and provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: dlsmate-yolo-dataset
+          path: |
+            training/dataset/
+            training/roboflow_download_manifest.csv
+            training/roboflow_source_downloads.csv
+          if-no-files-found: error
+          retention-days: 30
