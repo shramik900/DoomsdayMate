@@ -68,3 +68,34 @@ Thank you!
 ## Статус на момент создания документа
 
 Ни одного стороннего изображения с подтверждённым разрешением на ML-обучение пока нет. Никакие кадры из роликов не скачаны и не размечены. Нельзя считать найденные видео или фан-вики лицензированным датасетом.
+
+## Новый корейский контакт — автор shana** (DCInside)
+
+Пост с вложениями от 2026-10-28: https://gall.dcinside.com/mgallery/board/view/?id=igg&no=7580&page=1
+
+В посте перечислены два оригинальных вложения: `Screenshot_20261028_130345_HealBotLite.png` (интерфейс сторонней Android-программы лечения) и `Screenshot_20261028_130449_Doomsday.png` (игровой скриншот по названию файла). Первое изображение не является нативным экраном игры и не должно использоваться для классов игрового UI. Второе — кандидат для ручной проверки, но его содержимое и разрешение на ML-обучение пока не подтверждены.
+
+### Сообщение автору на корейском
+
+안녕하세요. Doomsday: Last Survivors용 비상업적 Android 보조 앱 DLSMate를 개발하고 있습니다. 2026년 10월 28일에 올리신 치료 프로그램 게시물의 첨부파일 중 `Screenshot_20261028_130449_Doomsday.png` 원본을 받을 수 있을까요?
+
+게임 화면의 치료 UI를 인식하는 객체 탐지 모델을 연구하고 있어, 해당 게임 스크린샷을 크롭하고 바운딩 박스로 주석 처리한 뒤 머신러닝 학습 및 평가에 사용하는 명시적인 허락을 받고 싶습니다. 가능하시다면 원본 이미지 제공과 ML 학습 사용 허용 여부, 필요한 출처 표기 및 라이선스 조건을 알려 주세요. 허락을 받기 전에는 이미지를 데이터셋에 포함하지 않겠습니다.
+
+감사합니다.
+
+### English translation
+
+Hello. I am developing DLSMate, a non-commercial Android assistant for Doomsday: Last Survivors. Could you share the original `Screenshot_20261028_130449_Doomsday.png` attachment from your October 28, 2026 post?
+
+I am researching an object-detection model for the game's healing UI. I would like explicit permission to crop and annotate the game screenshot with bounding boxes and use it for machine-learning training and evaluation. Please let me know whether you can provide the original image, whether ML training is permitted, and what attribution or license conditions you require. I will not add the image to the dataset before receiving permission.
+
+### IGG — current Hospital Auto-Heal screen
+
+Google Play lists `help.doomsday.android@igg.com` as the game support contact and the v1.63.0 notes confirm Hospital Auto-Heal. The existing English permission request above can be sent to IGG to ask whether current in-game screenshots may be captured and used for non-commercial ML training. No email has been sent from this workflow.
+
+## Status update — 2026-12-09
+
+- Current v1.63.0 Hospital Auto-Heal feature confirmed in Google Play and Apple App Store release notes.
+- Korean community post and original attachment filenames recorded as leads.
+- A Korean-language permission request is prepared for the poster.
+- No request has been sent, no permission has been granted, and no third-party image has been imported into the training set.
