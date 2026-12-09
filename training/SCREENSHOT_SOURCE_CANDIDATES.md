@@ -144,3 +144,31 @@ The article identifies its author/editor and gives a rights notice stating that 
 ### Result of this pass
 
 Six direct original image URLs have been verified and visually inspected. They improve the visual specification for healing and troop upgrade states, but zero images are approved for ML training because the source explicitly restricts unauthorized reuse. The three raw-source coverage gaps remain open until permission-cleared screenshots or fresh in-game captures are obtained.
+
+## Current-version and Korean community leads (2026-12-09, third pass)
+
+| Source | What was verified | Use / rights status |
+|---|---|---|
+| https://play.google.com/store/apps/details?id=com.igg.android.doomsdaylastsurvivors | Google Play release notes for v1.63.0 (Nov 18, 2026) say Hospital Auto-Heal was added: commanders can configure resources and Speedups to automatically heal wounded troops; Quick Training in Barracks was also improved. | Official current-version behavior reference. Store screenshots are not automatically licensed for ML training. Re-capture the current UI in-game or obtain written permission from IGG. |
+| https://apps.apple.com/cy/app/doomsday-ls-x-dune-part-3/id1552206075 | App Store release notes independently confirm the Hospital Auto-Heal and Quick Training changes in v1.63.0. | Cross-platform confirmation of the new workflow; not a training image source. |
+| https://gall.dcinside.com/mgallery/board/view/?id=igg&no=7580&page=1 | Korean community post (2026-10-28) by shana** includes two original attachments: Screenshot_20261028_130345_HealBotLite.png and Screenshot_20261028_130449_Doomsday.png. The post describes an Android treatment program and DLS farming service. | Candidate for understanding third-party healing automation and possibly the adjacent game UI. The first attachment is a bot UI, not a game screen. The second is described as a Doomsday screenshot but needs direct visual inspection. Creator permission is not verified; do not train on either file. |
+| https://gall.dcinside.com/mgallery/board/view/?id=igg&no=6692&t=cv | Korean community post (2026-09-23) lists two original attachments named Screenshot_20260923-122539_Doomsday.jpg and Screenshot_20260923-122628_Doomsday.jpg, with a troop-creation context. | Potential troop training/upgrade UI; exact contents require inspection and author permission. Reference lead only. |
+| https://gall.dcinside.com/mgallery/board/view/?id=igg&no=6703&t=cv | Korean community post (2026-09-23) lists two original attachments named Screenshot_20260923_164057_Doomsday.jpg and Screenshot_20260923_164221_Doomsday.jpg, in an arena defense-squad setup discussion. | Potential squad-selection UI; not proof of `war_shooter_up`. Author permission required. |
+| https://doomsday.quest/events/ | Current event guide references Hospital Auto Heal and says it uses configured resources and Speedups to heal wounded troops automatically. | Useful current feature description; page states it draws from official notices, in-game event screens and published guides. No reusable training image file was exposed. |
+| https://doomsday.quest/talents/ | Talent Planner lists current Ranged Squad talent effects, including Ranged ATK, skill damage and targeted-shot upgrades, with values sourced from in-game screens. | Strong semantic reference for ranged-upgrade states, but no direct image file or training license. |
+
+### Updated class interpretation
+
+- `healing`: the game now has a distinct Hospital Auto-Heal flow in v1.63.0. The label specification must decide whether `healing` means the hospital screen, the auto-heal control, an active healing state, or an individual heal button. These are visually different objects and should not be mixed into one bounding-box class without an explicit definition.
+- `text_input`: still no verified permitted native-game text-entry screenshot. The existing Korean posts are not a confirmed source for this target.
+- `war_shooter_up`: ranged-squad talent information is now better documented, but no inspected source confirms a screenshot of the exact target icon/state. Infantry upgrade images must not be used as shooter examples.
+
+### Download / inspection outcome
+
+The DCInside page exposes direct attachment download links in its HTML, but the file host did not return usable image bytes through the current download route. Therefore the two attachments are catalogued as leads only; no local files, labels, or training examples were created. Ask the poster for original files and written ML-training permission, or capture the screens directly from the user's own game session.
+
+### Next acquisition priority
+
+1. Ask IGG whether current in-game screenshots may be used for non-commercial ML model training; official support address listed on Google Play: help.doomsday.android@igg.com.
+2. Contact the DCInside poster shana** for the original game screenshot (not the HealBotLite interface) and explicit training permission.
+3. Capture the current v1.63.0 Hospital Auto-Heal screen, chat/text-entry dialog, and ranged-squad upgrade screen directly in-game, with player IDs and chat content redacted.
