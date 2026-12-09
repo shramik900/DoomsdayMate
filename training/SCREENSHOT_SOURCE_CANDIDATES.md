@@ -116,3 +116,31 @@ Diagnostic artifact: GitHub Actions run https://github.com/shramik900/DoomsdayMa
 | https://www.reddit.com/r/DoomsdayLastSurvivors/comments/1lue8nv | Community discussion explains that text messages in Bounty Ground are selected through the on-screen emoji/text menu and commander-profile settings. This narrows the screen state to capture. | Text evidence only; no reusable screenshot asset or training permission. |
 
 No new image files were acquired. These are targeted creator/community leads; the detector still needs actual screenshots and per-asset permission before annotation/training.
+
+## Japanese Gamerch direct screenshot review (2026-12-09)
+
+The Japanese Gamerch troop-training guide was opened and its embedded image links were followed to the original CDN PNG files. These are verified direct image assets from real game UI, not search thumbnails:
+
+| Direct image | Observed screen / useful reference | Rights and dataset decision |
+|---|---|---|
+| https://cdn.gamerch.com/contents/wiki/4289/entry/4kyN6Uy0.png | Hospital treatment screen: wounded squads, progress bars, remaining capacity, timer, instant-heal and speed-up controls. Relevant visual reference for the healing workflow. | Gamerch explicitly prohibits unauthorized use/reposting of its data and images and displays ©2023 IGG. Do not copy into training data without written permission from the relevant rights holder. |
+| https://cdn.gamerch.com/contents/wiki/4289/entry/IRaBtCUV.png | Infantry squad upgrade screen: before/after troop cards, resource costs, progress slider, quantity, upgrade and instant-complete controls. | Same restriction; reference only pending written permission. |
+| https://cdn.gamerch.com/contents/wiki/4289/entry/TcobK2Ck.png | Infantry training screen: troop rank selector, troop character render, training progress, quantity, costs and speed-up. | Same restriction; reference only pending written permission. |
+| https://cdn.gamerch.com/contents/wiki/4289/entry/eAz5DpFC.png | Military technology research tree with connected upgrade nodes and troop-related nodes. | Same restriction; reference only pending written permission. |
+| https://cdn.gamerch.com/contents/wiki/4289/entry/2aH7hLkV.png | Squad composition screen with hero portraits, troop rows, quantity sliders and ready button. | Same restriction; reference only pending written permission. |
+| https://cdn.gamerch.com/contents/wiki/4289/entry/Xee0Be5v.png | Shelter/world map screen with buildings, level-up markers and mission/task overlay. | Same restriction; reference only pending written permission. |
+
+Source article: https://gamerch.com/doomsday/758309
+
+The article identifies its author/editor and gives a rights notice stating that the site independently creates/edits its content and that unauthorized reuse/reposting of its data and images is prohibited. It also shows an IGG rights credit. The CDN URLs are therefore recorded only as provenance and visual references. None of these files has been downloaded into the dataset, annotated, or used for training.
+
+### Class mapping caution
+
+- The hospital screenshot is a useful workflow reference, but it is not automatically a valid healing detector example: the exact target bounding box/class definition must match the label spec.
+- The squad-upgrade screenshot is a useful upgrade-flow reference, but the visible troop type is infantry, not proof of the war_shooter_up class. Do not relabel it as shooter.
+- The squad composition and research screens do not show the exact text_input UI; the missing class remains unsourced.
+- The Japanese guide is dated 2026-11-16 and may not reflect every current UI variant or language.
+
+### Result of this pass
+
+Six direct original image URLs have been verified and visually inspected. They improve the visual specification for healing and troop upgrade states, but zero images are approved for ML training because the source explicitly restricts unauthorized reuse. The three raw-source coverage gaps remain open until permission-cleared screenshots or fresh in-game captures are obtained.
