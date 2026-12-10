@@ -172,3 +172,33 @@ The DCInside page exposes direct attachment download links in its HTML, but the 
 1. Ask IGG whether current in-game screenshots may be used for non-commercial ML model training; official support address listed on Google Play: help.doomsday.android@igg.com.
 2. Contact the DCInside poster shana** for the original game screenshot (not the HealBotLite interface) and explicit training permission.
 3. Capture the current v1.63.0 Hospital Auto-Heal screen, chat/text-entry dialog, and ranged-squad upgrade screen directly in-game, with player IDs and chat content redacted.
+
+
+## Doomsday Diary — additional Japanese original-screen leads (2026-12-10)
+
+Source article: https://doomsday-diary.com/チャプター攻略11（T2兵士の解放・訓練・アップグレード解説！/  
+Canonical article URL: https://doomsday-diary.com/チャプター攻略11（T2兵士の解放・訓練・アップグレード解説！/
+
+The article is dated 2024-11-05 and describes the training/upgrade distinction. Its embedded original screenshots were opened from the source site:
+
+| Direct image | Observed content | DLSMate decision |
+|---|---|---|
+| https://doomsday-diary.com/wp-content/uploads/2024/11/3F3A83A0-F975-4365-96A5-33154CA7DFA4_1_105_c-1024x472.jpeg | Cavalry/biker training screen with the generic upgrade control highlighted by the author. | Reference only. It is a rider/biker screen, not a ranged/shooter example. |
+| https://doomsday-diary.com/wp-content/uploads/2024/11/9512997B-285F-4E82-9CA3-F7FF276DD6AE_1_105_c-1024x472.jpeg | Cavalry/biker upgrade preview with tier I → tier II counts and resource costs. | Reference only. It is not a positive example for `war_shooter_up`. |
+| https://doomsday-diary.com/wp-content/uploads/2024/11/CC4314AD-B7BF-4F39-9D0C-5DB8E28C4852_1_102_o-1024x472.jpeg | Higher-tier biker selected in the cavalry training screen. | Reference only; wrong troop type for the missing shooter class. |
+| https://doomsday-diary.com/wp-content/uploads/2024/11/FB27B744-36E9-4779-BDE6-EEB1B2FA849A_1_105_c-1-1024x472.jpeg | Military research unlock page for Advance Fighter. | Reference only; research unlock, not a troop-upgrade button. |
+| https://doomsday-diary.com/wp-content/uploads/2024/11/29337DCF-5023-4ED0-86E8-F37491A5E4A1_1_105_c-1024x472.jpeg | Military research tree showing Advance Sniper among the four tier-II troop unlocks. | Semantic reference that the game has a distinct sniper/ranged troop branch; not a `war_shooter_up` training example. |
+
+The page explicitly identifies its screenshots as the author's game captures and carries ©2024 Doomsday Diary. No ML-training license or reuse permission was found. Do not copy, crop, annotate, or train on these files without permission from the author. The screenshot host being directly accessible does not grant reuse rights.
+
+### What this pass establishes
+
+- A public, direct-source screenshot set now confirms the training-versus-upgrade screen structure and the presence of a separate sniper troop branch.
+- The available upgrade screenshots show bikers/cavalry only. They must not be relabeled as `war_shooter_up`.
+- The sniper image is a research-unlock tree, not the troop-upgrade state. It can guide terminology and screen navigation, but not the missing detector label.
+- No new image has been downloaded into the dataset, no annotation has been created, and no training permission has been granted.
+- `text_input` remains without a verified image lead. `healing` remains limited to older hospital-screen references plus the newer v1.63.0 Auto-Heal release-note description; an actual current-version capture is still needed.
+
+### Permission target
+
+Ask the site author (displayed as yoko11) for permission to use selected original game screenshots specifically for cropping, bounding-box annotation, ML training/evaluation, and distribution of a derived model. Ask separately for a current sniper/ranged upgrade screen and a current Hospital Auto-Heal screen if available. No message has been sent.
