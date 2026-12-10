@@ -202,3 +202,29 @@ The page explicitly identifies its screenshots as the author's game captures and
 ### Permission target
 
 Ask the site author (displayed as yoko11) for permission to use selected original game screenshots specifically for cropping, bounding-box annotation, ML training/evaluation, and distribution of a derived model. Ask separately for a current sniper/ranged upgrade screen and a current Hospital Auto-Heal screen if available. No message has been sent.
+
+
+## Global search pass — healing video and chat-screen leads (2026-12-10)
+
+This pass searched indexed English, Japanese, Korean, Russian and Chinese results. It produced useful visual-navigation leads, but did not produce any new permission-cleared training images.
+
+| Source | Finding | Dataset decision |
+|---|---|---|
+| https://www.youtube.com/watch?v=d-_TEraLx7Q | DLS Aadi, “Doomsday Last Survivors Auto heal in android”, 2024-12-17. Description explicitly says to zoom out and center the Hospital, select wounded troops, start healing, and collect them; it also mentions entering troop counts. | Video is a creator's recorded gameplay/tutorial. No frame has been extracted or added. Ask creator for explicit permission to capture/extract frames for ML training and derived-model distribution. The description's mention of typing numbers is not proof of a native chat/text-input field. |
+| https://www.youtube.com/watch?v=M20Hl1ZzMCY | ArmouRedGG, “Best Auto Healing Guide”, 2024-07-26. Older hospital auto-healing tutorial. | Additional healing workflow reference only. No frames extracted; creator permission still required. It predates the v1.63.0 Hospital Auto-Heal feature. |
+| https://www.lelequstore.com/soft/38519.html | Search index exposes three images labelled “匿名聊天截图” (anonymous-chat screenshots) on a DLS app listing page. | Unverified third-party repost. The page could not be opened for provenance or rights inspection, and the images could not be verified as original game UI. Do not download, annotate, or train from this lead. Search for the original uploader/source instead. |
+| https://doomsday-last-survivors.fandom.com/wiki/Category:Talent_images | The wiki's Talent images category lists “Ranged Squad talents.png”; category footer says community content is CC BY-SA unless otherwise noted. | Potentially reusable under CC BY-SA only after inspecting the exact file page, author, source and any file-specific exception. It is a talent-tree reference, not a Ranged Barracks troop-upgrade screenshot; it cannot fill `war_shooter_up`. The file page was not accessible in this pass. |
+| https://doomsday-last-survivors.fandom.com/wiki/Ranged_Barracks | Confirms a separate Ranged Barracks building for training/upgrading ranged squads. | Navigation and class-semantics reference only. No suitable direct screenshot exposed. |
+
+### Updated acquisition conclusions
+
+- `healing`: there are now multiple public tutorials describing the older Hospital workflow, plus the official v1.63.0 Auto-Heal release note. None supplies a verified, permission-cleared current Auto-Heal screenshot. The current feature must be captured in-game or licensed directly.
+- `text_input`: a search result claims anonymous-chat screenshots exist, but source provenance and image contents could not be verified. No valid training sample is available yet. Do not treat troop-count typing or bot-app input fields as the game's chat text-entry control.
+- `war_shooter_up`: the separate Ranged Barracks is confirmed, and a Ranged Squad talent-tree image is listed by the community wiki. Neither is the missing troop-upgrade button/state. Need an actual Ranged Barracks upgrade screen showing the target.
+- No new third-party file was downloaded, no frames were extracted, no labels were added, and no training permissions were granted.
+
+### Practical next source requests
+
+1. ArmouRedGG / DLS Aadi: request permission for specific video frames and/or original stills showing the Hospital UI; ask separately for current v1.63.0 Auto-Heal.
+2. IGG support: ask for permission-cleared current screenshots of Hospital Auto-Heal, Alliance/World chat composer, and Ranged Barracks upgrade.
+3. DLS players: request their own current-version captures of those three screens, with player names, IDs, alliance coordinates and private messages redacted. A screenshot supplied by a player still needs confirmation that they own it or may grant reuse permission.
