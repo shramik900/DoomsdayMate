@@ -126,3 +126,21 @@ Google Play lists `help.doomsday.android@igg.com` as the game support contact an
 Нужно отдельное разрешение на копирование, обрезку, разметку рамками и использование изображений для обучения и оценки ML-модели, а также на распространение обученной модели. Особенно полезны оригинальные скриншоты улучшения стрелкового отряда/снайперов и актуального экрана лечения в госпитале с Hospital Auto-Heal. Мы укажем авторство и будем соблюдать ваши условия. До получения разрешения материалы не попадут в датасет.
 
 **Статус:** запрос подготовлен; сообщение не отправлялось, разрешение не получено.
+
+
+## Дополнительные авторы видео — DLS Aadi и ArmouRedGG
+
+Найдены дополнительные ролики, которые могут содержать реальные кадры госпиталя:
+
+- DLS Aadi — https://www.youtube.com/watch?v=d-_TEraLx7Q (2024-12-17), Android auto-heal; описание упоминает выбор раненых отрядов, запуск лечения и ввод количества.
+- ArmouRedGG — https://www.youtube.com/watch?v=M20Hl1ZzMCY (2024-07-26), руководство по авто-лечению госпиталя.
+
+### Короткое сообщение на английском
+
+Hello! I am developing DLSMate, a non-commercial Android assistant for Doomsday: Last Survivors. I found your Hospital healing tutorial and would like to ask permission to use a few selected video frames or original screenshots for object-detection research.
+
+May I extract selected frames, crop and annotate the game UI with bounding boxes, and use the annotated images to train and evaluate a model? Please also confirm whether distribution of a derived model is allowed, and specify the attribution and license conditions. I am particularly looking for the native Hospital Auto-Heal screen from the current game version 1.63.0. I will not use any frames before receiving your explicit permission.
+
+Thank you!
+
+**Статус:** запрос подготовлен; авторам не отправлялся, разрешения нет. Эти ролики предшествуют версии 1.63.0, поэтому даже при согласии автора они не заменят снимок нового Hospital Auto-Heal.
