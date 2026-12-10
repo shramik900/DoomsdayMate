@@ -176,8 +176,8 @@ The DCInside page exposes direct attachment download links in its HTML, but the 
 
 ## Doomsday Diary — additional Japanese original-screen leads (2026-12-10)
 
-Source article: https://doomsday-diary.com/チャプター攻略11（T2兵士の解放・訓練・アップグレード解説！/  
-Canonical article URL: https://doomsday-diary.com/チャプター攻略11（T2兵士の解放・訓練・アップグレード解説！/
+Source article: https://doomsday-diary.com/%E3%83%81%E3%83%A3%E3%83%97%E3%82%BF%E3%83%BC%E6%94%BB%E7%95%A511%EF%BC%88t2%E5%85%B5%E5%A3%AB%E3%81%AE%E8%A7%A3%E6%94%BE%E3%83%BB%E8%A8%93%E7%B7%B4%E3%83%BB%E3%82%A2%E3%83%83%E3%83%97%E3%82%B0/  
+Canonical article URL: https://doomsday-diary.com/%E3%83%81%E3%83%A3%E3%83%97%E3%82%BF%E3%83%BC%E6%94%BB%E7%95%A511%EF%BC%88t2%E5%85%B5%E5%A3%AB%E3%81%AE%E8%A7%A3%E6%94%BE%E3%83%BB%E8%A8%93%E7%B7%B4%E3%83%BB%E3%82%A2%E3%83%83%E3%83%97%E3%82%B0/
 
 The article is dated 2024-11-05 and describes the training/upgrade distinction. Its embedded original screenshots were opened from the source site:
 
