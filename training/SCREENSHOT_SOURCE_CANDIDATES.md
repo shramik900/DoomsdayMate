@@ -228,3 +228,31 @@ This pass searched indexed English, Japanese, Korean, Russian and Chinese result
 1. ArmouRedGG / DLS Aadi: request permission for specific video frames and/or original stills showing the Hospital UI; ask separately for current v1.63.0 Auto-Heal.
 2. IGG support: ask for permission-cleared current screenshots of Hospital Auto-Heal, Alliance/World chat composer, and Ranged Barracks upgrade.
 3. DLS players: request their own current-version captures of those three screens, with player names, IDs, alliance coordinates and private messages redacted. A screenshot supplied by a player still needs confirmation that they own it or may grant reuse permission.
+
+
+## Additional visual leads found 2026-12-11
+
+These are discovery leads only. They are **not approved training images** and must not be copied into `raw/images` until the individual owner/license permits ML training and the exact UI target is verified.
+
+| Candidate | Direct image / page | Potential value | Decision |
+|---|---|---|---|
+| Hospital treatment scene | https://image.winudf.com/v2/image1/Y29tLmlnZy5hbmRyb2lkLmRvb21zZGF5bGFzdHN1cnZpdm9yc19zY3JlZW5faWRfNV8xNzc5ODA5OTk0XzA0Ng/screen-5.jpg?fakeurl=1&type=.jpg | Shows hospital beds and green healing markers; likely useful for locating the healing feature, but not necessarily the exact `healing` button/state. | Reference only; third-party store mirror, rights unverified. |
+| Treatment-progress scene | https://img.utdstc.com/screen/2ee/85a/2ee85aa9b6e624adf50fd827c47cfb972056216b332ec69a5a2937f5370a6bdd%3A600 | Treatment progress overlay and hospital scene. | Reference only; source page is an app mirror, rights unverified. |
+| Ranged hero / skill panel | https://blog-imgs-162.fc2.com/f/m/3/fm3junyou/20230324215609b04.jpg | Shows ranged hero and upgrade controls; may help identify the correct ranged/shooter upgrade context. | Reference only; Japanese guide image, exact `war_shooter_up` box not confirmed, rights unverified. |
+| Weapon upgrade panel | https://assets.st-note.com/img/1738350757-KvWenFEzZbiwIa3xR2S45sVh.jpg?fit=bounds&height=2000&quality=85&width=2000 | Shows a weapon upgrade panel with troop firepower values; may help understand upgrade-screen variants. | Reference only; exact target class and rights unverified. |
+| Chat / text-entry UI concept | https://mir-s3-cdn-cf.behance.net/project_modules/1400_webp/45cb43126598011.613093d88573b.jpg | Behance UI design showing chat text-entry field and message composer. | Design reference only; not a real in-game capture, do not train detector on it. |
+
+Relevant pages for manual inspection:
+- Auto-healing gameplay guide: https://www.youtube.com/watch?v=HtET5zi8cYg
+- Auto-healing community short: https://www.youtube.com/watch?v=X0JvOzhz1yA
+- Hero / squad guide with upgrade screenshots: https://mutekinoyururi.com/doomsday-beginner-guide/
+- Official App Store update notes for Hospital and Auto Heal features: https://apps.apple.com/us/app/doomsday-last-survivors/id1552206075
+
+### Coverage audit from workflow run 48189536041
+
+The diagnostic artifact confirms the issue is in the downloaded source labels, before train/validation splitting:
+- `healing` (canonical class 26): 0 boxes in 0 images; only advertised by RF-006.
+- `text_input` (canonical class 51): 0 boxes in 0 images; only advertised by RF-006.
+- `war_shooter_up` (canonical class 58): 0 boxes in 0 images; advertised by RF-004.
+
+All six Roboflow exports were downloaded (1,320 listed image paths across sources), but the three target classes have no surviving annotations in the merged raw labels. This is not a split-stratification problem. Next diagnostic must inspect the pinned source exports' actual `data.yaml` class names and per-image label files before changing mappings. Do not relabel unrelated panels or fabricate samples to pass the gate.
